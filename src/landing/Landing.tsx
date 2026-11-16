@@ -13,6 +13,8 @@ interface Catalog {
   business: { business_name: string; owner_name: string; address: string; maps_url: string; whatsapp: string; instagram: string };
   services: Service[];
   weekly: WeeklyHour[];
+  /** Fotos da galeria cadastradas no painel; null = usar as fotos fixas do site. */
+  gallery: { src: string; alt: string }[] | null;
   turnstile_site_key: string | null;
 }
 
@@ -55,6 +57,8 @@ export default function Landing() {
   const whatsapp = b?.whatsapp || '5518988095805';
   const hours = catalog ? groupHours(catalog.weekly) : [];
   const mapsQuery = b?.address ? encodeURIComponent(b.address) : '';
+  // Galeria do painel; se a API falhar (ou ainda não tiver galeria), as fotos fixas do site.
+  const gallery = catalog?.gallery ?? (catalog || failed ? content.gallery : []);
 
   return (
     <div className="landing">
@@ -105,12 +109,12 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------ galeria */}
-      {content.gallery.length > 0 && (
+      {gallery.length > 0 && (
         <section className="section section-rose">
           <p className="eyebrow light">Alguns trabalhos</p>
           <h2 className="section-title light">Galeria</h2>
           <Divider />
-          <Gallery photos={content.gallery} />
+          <Gallery key={gallery.map((p) => p.src).join('|')} photos={gallery} />
         </section>
       )}
 

@@ -287,7 +287,7 @@ function Messages({ settings, save }: { settings: Settings; save: SaveFn }) {
     id: 0, client_id: 0, client_name: 'Juliana Souza', client_phone: '5518999999999', service_id: 0, service_name: 'Esmaltação em gel',
     price_cents: 6000, duration_min: 120, date: today, start_time: '18:00', end_time: '20:00', status: 'pending' as const, source: 'site' as const,
     notes: '', confirmation_sent_at: null, confirmed_at: null, alert_sent_at: null, reminder_sent_at: null, completed_at: null,
-    cancelled_at: null, expired_at: null, payment_method: null, created_at: '',
+    cancelled_at: null, expired_at: null, payment_method: null, list_price_cents: null, created_at: '',
   };
   const showPreview = () => {
     const url = whatsappFor(tab === 'tpl_confirm' ? 'confirm' : tab === 'tpl_reminder' ? 'reminder' : 'reschedule', sample, { ...settings, ...f }, today);
@@ -454,6 +454,9 @@ const EVENT_LABEL: Record<string, [string, IconName, string]> = {
   service_updated: ['Serviço alterado', 'scissors', ''],
   service_hidden: ['Serviço ocultado', 'scissors', 'warn'],
   service_deleted: ['Serviço excluído', 'trash', 'bad'],
+  gallery_added: ['Foto adicionada à galeria', 'image', 'ok'],
+  gallery_updated: ['Foto da galeria alterada', 'image', ''],
+  gallery_removed: ['Foto removida da galeria', 'trash', 'warn'],
   client_updated: ['Cliente alterada', 'users', ''],
   expense_created: ['Despesa lançada', 'wallet', ''],
   expense_updated: ['Despesa alterada', 'wallet', 'warn'],

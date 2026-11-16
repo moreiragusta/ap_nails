@@ -5,6 +5,7 @@ import { PUBLIC_SETTING_KEYS } from '../../shared/types';
 import { getService, getSettings, listServices, loadWeekly, slotsForRange, upsertClient } from '../db';
 import { bad, nowISO, type AppEnv } from '../env';
 import { notifyAdmin } from '../push';
+import { listGallery } from './gallery';
 import { checkLimits, clientIp, hit, verifyTurnstile } from '../security';
 import { normalizePhone, text, validPhone } from '../util';
 
@@ -12,8 +13,10 @@ export const publicRoutes = new Hono<AppEnv>();
 
 /** Dados da landing: serviços ativos (com foto), contatos e semana padrão. */
 publicRoutes.get('/catalog', async (c) => {
-  const [settings, services, weekly] = await Promise.all([
+  const [settings, services, weekly, gallery] = await Promise.all([
     getSettings(c.env.DB), listServices(c.env.DB, true), loadWeekly(c.env.DB),
+    // Sem a tabela (migração ainda não aplicada) a landing usa as fotos fixas do site.
+    listGallery(c.env.DB).catch(() => null),
   ]);
   const business = Object.fromEntries(PUBLIC_SETTING_KEYS.map((k) => [k, settings[k]]));
   c.header('Cache-Control', 'no-store');
@@ -21,6 +24,7 @@ publicRoutes.get('/catalog', async (c) => {
     business,
     services: services.map(({ active: _a, sort: _s, color: _c, ...s }) => s),
     weekly,
+    gallery: gallery?.map(({ src, alt }) => ({ src, alt })) ?? null,
     turnstile_site_key: c.env.TURNSTILE_SITE_KEY || null,
   });
 });

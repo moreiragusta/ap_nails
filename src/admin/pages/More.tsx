@@ -7,6 +7,7 @@ const GROUPS: { title: string; items: { to: string; icon: IconName; label: strin
     title: 'Seu ateliê',
     items: [
       { to: '/admin/servicos', icon: 'scissors', label: 'Serviços e combos', sub: 'Fotos, preços e duração' },
+      { to: '/admin/galeria', icon: 'image', label: 'Galeria do site', sub: 'Fotos dos seus trabalhos na página' },
       { to: '/admin/ajustes/horarios', icon: 'clock', label: 'Horários de atendimento', sub: 'Sua semana padrão' },
       { to: '/admin/ajustes/folgas', icon: 'calendar', label: 'Folgas e exceções', sub: 'Feriados, bloqueios e horários especiais' },
       { to: '/admin/ajustes/regras', icon: 'settings', label: 'Regras de agendamento', sub: 'Encaixe, antecedência e janela' },

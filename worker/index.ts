@@ -7,6 +7,8 @@ import { HttpError, type AppEnv, type Env } from './env';
 import { appointmentRoutes } from './routes/appointments';
 import { clientRoutes } from './routes/clients';
 import { financeRoutes } from './routes/finance';
+import { galleryRoutes } from './routes/gallery';
+import { PHOTO_KEY } from './photos';
 import { publicRoutes } from './routes/public';
 import { serviceRoutes } from './routes/services';
 import { settingsRoutes } from './routes/settings';
@@ -25,10 +27,10 @@ app.onError((err, c) => {
 app.use('*', requireHttps);
 app.use('/api/*', apiHeaders);
 
-// Fotos dos serviços (R2), com cache longo: a chave muda a cada nova foto.
+// Fotos dos serviços e da galeria (R2), com cache longo: a chave muda a cada nova foto.
 app.get('/photos/*', async (c) => {
   const key = c.req.path.replace(/^\/photos\//, '');
-  if (!/^services\/[\w.-]+$/.test(key)) return c.notFound();
+  if (!PHOTO_KEY.test(key)) return c.notFound();
   const obj = await c.env.PHOTOS.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {
@@ -94,6 +96,7 @@ admin.route('/services', serviceRoutes);
 admin.route('/clients', clientRoutes);
 admin.route('/finance', financeRoutes);
 admin.route('/settings', settingsRoutes);
+admin.route('/gallery', galleryRoutes);
 
 app.route('/api/admin', admin);
 app.all('/api/*', (c) => c.json({ error: 'Rota não encontrada.' }, 404));

@@ -504,3 +504,67 @@ body.no-scroll { overflow: hidden; }
 .audit-row .audit-more { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--ivory); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.5; }
 .audit-row.is-alert { box-shadow: inset 3px 0 0 var(--red); }
 .audit-row > small.muted { flex-shrink: 0; padding-top: 2px; }
+
+/* ------------------------------------------------------------------ recorte de foto */
+.cropper {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+  background: #1a1110; color: #fff; font-family: var(--sans);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.cropper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px; }
+.cropper-head h2 { margin: 0; font: 500 16px var(--sans); letter-spacing: .01em; }
+.cropper-text-btn { background: none; border: 0; color: #e9d6cf; font: 500 16px var(--sans); padding: 10px 12px; min-height: 44px; cursor: pointer; }
+.cropper-text-btn.strong { color: var(--gold); font-weight: 600; }
+.cropper-text-btn:disabled { opacity: .45; }
+.cropper-stage { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+.cropper-stage:active { cursor: grabbing; }
+.cropper-stage img { position: absolute; max-width: none; pointer-events: none; }
+.cropper-frame {
+  position: absolute; pointer-events: none; border: 2px solid rgba(255, 255, 255, .95); border-radius: 6px;
+  box-shadow: 0 0 0 9999px rgba(20, 12, 11, .62);
+  background-image:
+    linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28)), linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28)),
+    linear-gradient(90deg, rgba(255,255,255,.28), rgba(255,255,255,.28)), linear-gradient(90deg, rgba(255,255,255,.28), rgba(255,255,255,.28));
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  background-position: 0 33.33%, 0 66.66%, 33.33% 0, 66.66% 0;
+  background-repeat: no-repeat;
+}
+.cropper-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #cdb8b1; }
+.cropper-foot { padding: 12px 20px 18px; }
+.cropper-hint { margin: 0 0 12px; text-align: center; font-size: 13px; color: #cdb8b1; }
+.cropper-tools { display: flex; align-items: center; gap: 16px; }
+.cropper-round {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08); color: #fff; display: grid; place-items: center; cursor: pointer;
+}
+.cropper-zoom { flex: 1; display: flex; }
+.cropper-zoom input { width: 100%; accent-color: var(--gold); height: 32px; }
+
+/* ------------------------------------------------------------------ galeria do site */
+.gal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+.gal-tile { margin: 0; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(46,31,28,.06), 0 4px 14px rgba(46,31,28,.05); }
+.gal-img { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--blush); cursor: pointer; }
+.gal-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gal-pos { position: absolute; left: 8px; top: 8px; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: rgba(46,31,28,.6); color: #fff; font: 600 13px/26px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.gal-tools { display: flex; justify-content: space-between; padding: 4px; }
+.gal-tools .icon-btn { width: 40px; height: 40px; }
+.gal-tools .icon-btn:disabled { opacity: .3; }
+.photo-pick.gal-pick { aspect-ratio: 4 / 5; max-width: 300px; margin-left: auto; margin-right: auto; }
+.danger-text { color: var(--danger); }
+
+/* ------------------------------------------------------------------ valor final do atendimento */
+.pay-head .text-btn { margin: 2px auto 0; }
+.pay-amount { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; margin: 4px auto 0; border-bottom: 2px solid var(--mauve); padding: 0 6px 2px; }
+.pay-currency { font: 500 22px var(--sans); color: var(--ink-2); }
+.pay-amount input {
+  width: 6.2ch; border: 0; outline: 0; background: transparent; text-align: center; color: var(--ink);
+  font: 500 40px var(--sans); font-variant-numeric: lining-nums tabular-nums; padding: 0;
+}
+.pay-diff { margin: 6px 0 2px; font-size: 13px; color: var(--ink-3); }
+.pay-diff.up { color: var(--green); }
+.pay-diff.down { color: var(--terracotta); }
+.pay-diff .money { font-size: inherit; font-weight: 600; }
+.price-adjusted { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.price-adjusted .money { font-size: inherit; }
+.hint.center { text-align: center; }
+.cropper-round:disabled { opacity: .4; }

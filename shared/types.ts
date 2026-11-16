@@ -66,7 +66,18 @@ export interface Appointment {
   cancelled_at: string | null;
   expired_at: string | null;
   payment_method: PaymentMethod | null;
+  /** Valor original quando o cobrado (price_cents) foi ajustado ao concluir; null = sem ajuste. */
+  list_price_cents: number | null;
   created_at: string;
+}
+
+/** Foto da galeria "Trabalhos" da landing. */
+export interface GalleryPhoto {
+  id: number;
+  src: string;
+  alt: string;
+  /** false = foto que veio com o site (ainda não trocada pela Amanda) */
+  uploaded: boolean;
 }
 
 /** Detalhe de um agendamento com o contexto da cliente. */

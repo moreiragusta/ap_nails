@@ -13,6 +13,7 @@ import Clients from './pages/Clients';
 import Finance from './pages/Finance';
 import More from './pages/More';
 import Services from './pages/Services';
+import Gallery from './pages/Gallery';
 import SettingsSection from './pages/Settings';
 import { GlobalLayers, Icon } from './ui';
 
@@ -114,7 +115,7 @@ function Shell() {
     setParams(params);
   };
 
-  const inMore = ['/admin/mais', '/admin/servicos', '/admin/ajustes'].some((p) => location.pathname.startsWith(p));
+  const inMore = ['/admin/mais', '/admin/servicos', '/admin/galeria', '/admin/ajustes'].some((p) => location.pathname.startsWith(p));
 
   return (
     <div className="admin">
@@ -125,6 +126,7 @@ function Shell() {
           <Route path="financeiro" element={<Finance />} />
           <Route path="mais" element={<More />} />
           <Route path="servicos" element={<Services />} />
+          <Route path="galeria" element={<Gallery />} />
           <Route path="ajustes/:section" element={<SettingsSection />} />
           <Route path="*" element={<Agenda />} />
         </Routes>

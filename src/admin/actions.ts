@@ -52,8 +52,8 @@ export function useApptActions() {
     async confirm(a: Appointment) {
       if (await runAction(a.id, 'confirm')) toast(`${a.client_name.split(' ')[0]} confirmada ✓`);
     },
-    async complete(a: Appointment, method: PaymentMethod) {
-      const r = await runAction(a.id, 'complete', { payment_method: method });
+    async complete(a: Appointment, method: PaymentMethod, priceCents?: number) {
+      const r = await runAction(a.id, 'complete', { payment_method: method, ...(priceCents !== undefined ? { price_cents: priceCents } : {}) });
       if (r) toast('Atendimento concluído');
       return r;
     },

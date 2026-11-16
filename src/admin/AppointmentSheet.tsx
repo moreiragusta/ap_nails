@@ -9,7 +9,7 @@ import { useApptActions, useReminderDate } from './actions';
 import { hasStarted } from './ApptCard';
 import AppointmentForm from './AppointmentForm';
 import { useAdmin } from './context';
-import { Avatar, bumpData, confirmDialog, Icon, Loading, Money, Sheet, StatusBadge, toast, useDataVersion } from './ui';
+import { Avatar, bumpData, centsToInput, confirmDialog, Icon, Loading, Money, parseMoney, Sheet, StatusBadge, toast, useDataVersion } from './ui';
 
 const H = 3600_000;
 const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -59,27 +59,11 @@ export default function AppointmentSheet({ id, initialMode, onClose }: { id: num
   }
 
   if (mode === 'complete') {
-    const pay = async (m: PaymentMethod) => { if (await act.complete(a, m)) onClose(); };
-    return (
-      <Sheet title="Registrar pagamento" onClose={onClose}>
-        <div className="pay-head">
-          <p className="eyebrow">{a.client_name} · {a.service_name}</p>
-          <Money cents={a.price_cents} showCents />
-        </div>
-        <div className="pay-grid">
-          {(Object.keys(PAYMENT_LABEL) as PaymentMethod[]).map((m) => (
-            <button key={m} type="button" className={`pay-btn${a.payment_method === m ? ' is-selected' : ''}`} onClick={() => pay(m)}>
-              <Icon name={PAY_ICON[m]} size={24} />
-              {PAYMENT_LABEL[m]}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn btn-ghost btn-block" onClick={() => setMode('view')}>Voltar</button>
-      </Sheet>
-    );
+    return <CompleteSheet a={a} onBack={() => setMode('view')} onClose={onClose} />;
   }
 
   async function saveNote() {
+
     if (!a) return;
     try {
       await api(`/api/admin/clients/${a.client_id}`, { method: 'PUT', body: { name: a.client_name, phone: a.client_phone, notes: note } });
@@ -165,7 +149,7 @@ export default function AppointmentSheet({ id, initialMode, onClose }: { id: num
   if (isOpen) secondary.push(<button key="rem" type="button" className="text-btn" onClick={() => setMode('edit')}>Remarcar</button>);
   if (isOpen) secondary.push(<button key="can" type="button" className="text-btn danger" onClick={async () => { if (await act.cancel(a)) onClose(); }}>Cancelar</button>);
   if (a.status === 'done') {
-    secondary.push(<button key="pay" type="button" className="text-btn" onClick={() => setMode('complete')}>Trocar pagamento</button>);
+    secondary.push(<button key="pay" type="button" className="text-btn" onClick={() => setMode('complete')}>Alterar valor ou pagamento</button>);
     secondary.push(<button key="undo" type="button" className="text-btn" onClick={() => act.reopen(a)}>Desfazer conclusão</button>);
   }
 
@@ -188,6 +172,11 @@ export default function AppointmentSheet({ id, initialMode, onClose }: { id: num
           <span>{a.service_name} <span className="muted">· {fmtDuration(a.duration_min)}</span></span>
           <Money cents={a.price_cents} />
         </div>
+        {a.list_price_cents !== null && a.list_price_cents !== a.price_cents && (
+          <div className="price-adjusted">
+            {a.price_cents > a.list_price_cents ? 'Acréscimo' : 'Desconto'} de <Money cents={Math.abs(a.price_cents - a.list_price_cents)} showCents /> · valor do agendamento <Money cents={a.list_price_cents} showCents />
+          </div>
+        )}
       </div>
 
       <div className="steps" aria-label="Andamento">
@@ -216,6 +205,65 @@ export default function AppointmentSheet({ id, initialMode, onClose }: { id: num
         {a.client.visits > 0 && <><Money cents={a.client.total_cents} /> no total · </>}
         <button type="button" className="link" onClick={() => { onClose(); navigate(`/admin/clientes?client=${a.client_id}`); }}>Ver ficha</button>
       </p>
+    </Sheet>
+  );
+}
+
+/** Conclusão: confere (e, se preciso, ajusta) o valor cobrado e registra a forma de pagamento. */
+function CompleteSheet({ a, onBack, onClose }: { a: AppointmentDetail; onBack: () => void; onClose: () => void }) {
+  const act = useApptActions();
+  /** Valor do agendamento (antes de qualquer ajuste). */
+  const base = a.list_price_cents ?? a.price_cents;
+  const [editing, setEditing] = useState(false);
+  const [input, setInput] = useState(centsToInput(a.price_cents));
+  const [busy, setBusy] = useState(false);
+  const cents = editing ? parseMoney(input) : a.price_cents;
+  const diff = cents === null ? 0 : cents - base;
+
+  async function pay(m: PaymentMethod) {
+    if (cents === null) return toast('Informe o valor cobrado.', 'error');
+    setBusy(true);
+    const ok = await act.complete(a, m, cents);
+    setBusy(false);
+    if (ok) onClose();
+  }
+
+  return (
+    <Sheet title={a.status === 'done' ? 'Valor e pagamento' : 'Registrar pagamento'} onClose={onClose}>
+      <div className="pay-head">
+        <p className="eyebrow">{a.client_name} · {a.service_name}</p>
+        {editing ? (
+          <label className="pay-amount">
+            <span className="sr-only">Valor cobrado</span>
+            <span className="pay-currency">R$</span>
+            <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="decimal" autoFocus
+              onFocus={(e) => e.currentTarget.select()} aria-describedby="pay-diff" />
+          </label>
+        ) : (
+          <Money cents={a.price_cents} showCents />
+        )}
+        <p id="pay-diff" className={`pay-diff${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}`}>
+          {cents === null ? 'Valor inválido'
+            : diff > 0 ? <>+ <Money cents={diff} showCents /> de acréscimo · agendado <Money cents={base} showCents /></>
+              : diff < 0 ? <>− <Money cents={-diff} showCents /> de desconto · agendado <Money cents={base} showCents /></>
+                : 'Valor do agendamento'}
+        </p>
+        {!editing ? (
+          <button type="button" className="text-btn" onClick={() => setEditing(true)}><Icon name="pencil" size={15} /> Alterar valor</button>
+        ) : diff !== 0 && (
+          <button type="button" className="text-btn" onClick={() => setInput(centsToInput(base))}><Icon name="undo" size={15} /> Voltar ao valor agendado</button>
+        )}
+      </div>
+      <p className="hint center">Como ela pagou?</p>
+      <div className="pay-grid">
+        {(Object.keys(PAYMENT_LABEL) as PaymentMethod[]).map((m) => (
+          <button key={m} type="button" disabled={busy || cents === null} className={`pay-btn${a.payment_method === m ? ' is-selected' : ''}`} onClick={() => pay(m)}>
+            <Icon name={PAY_ICON[m]} size={24} />
+            {PAYMENT_LABEL[m]}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn btn-ghost btn-block" onClick={onBack}>Voltar</button>
     </Sheet>
   );
 }

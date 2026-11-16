@@ -7,7 +7,7 @@ import {
 import { bad, nowISO, type AppEnv, type Ctx } from '../env';
 import { fmtDateShort, fmtMoney } from '../../shared/format';
 import { audit } from '../security';
-import { idParam, longText, normalizePhone, text, validPhone } from '../util';
+import { idParam, int, longText, normalizePhone, text, validPhone } from '../util';
 
 export const appointmentRoutes = new Hono<AppEnv>();
 
@@ -121,6 +121,7 @@ appointmentRoutes.patch('/:id', async (c) => {
     if (!svc) throw bad('Serviço não encontrado.');
     ({ id: service_id, name: service_name, price_cents, duration_min } = svc);
   }
+  const serviceChanged = service_id !== a.service_id;
   if (b.date !== undefined) { if (!isDate(b.date)) throw bad('Data inválida.'); date = b.date; }
   if (b.start_time !== undefined) { if (!isTime(b.start_time)) throw bad('Horário inválido.'); start_time = b.start_time; }
   const end = toHHMM(toMin(start_time) + duration_min);
@@ -131,8 +132,9 @@ appointmentRoutes.patch('/:id', async (c) => {
   // Remarcar zera o lembrete: a cliente precisa ser lembrada da nova data.
   await db.prepare(
     `UPDATE appointments SET service_id = ?, service_name = ?, price_cents = ?, duration_min = ?, date = ?, start_time = ?,
-       end_time = ?, notes = ?, reminder_sent_at = CASE WHEN ? THEN NULL ELSE reminder_sent_at END WHERE id = ?`,
-  ).bind(service_id, service_name, price_cents, duration_min, date, start_time, end, notes, moved ? 1 : 0, id).run();
+       end_time = ?, notes = ?, reminder_sent_at = CASE WHEN ? THEN NULL ELSE reminder_sent_at END,
+       list_price_cents = CASE WHEN ? THEN NULL ELSE list_price_cents END WHERE id = ?`,
+  ).bind(service_id, service_name, price_cents, duration_min, date, start_time, end, notes, moved ? 1 : 0, serviceChanged ? 1 : 0, id).run();
   const changes: string[] = [];
   if (date !== a.date || start_time !== a.start_time) changes.push(`${fmtDateShort(a.date)} ${a.start_time} → ${fmtDateShort(date)} ${start_time}`);
   if (service_id !== a.service_id) changes.push(`${a.service_name} → ${service_name}`);
@@ -147,7 +149,7 @@ appointmentRoutes.post('/:id/action', async (c) => {
   const db = c.env.DB;
   const a = await getAppointment(db, id);
   if (!a) throw bad('Agendamento não encontrado.', 404);
-  const { action, payment_method, force } = await c.req.json<{ action: string; payment_method?: string; force?: boolean }>();
+  const { action, payment_method, force, price_cents } = await c.req.json<{ action: string; payment_method?: string; force?: boolean; price_cents?: unknown }>();
   const now = nowISO();
   const set = (sql: string, ...args: unknown[]) => db.prepare(`UPDATE appointments SET ${sql} WHERE id = ?`).bind(...args, id).run();
   const need = (...st: string[]) => {
@@ -177,8 +179,14 @@ appointmentRoutes.post('/:id/action', async (c) => {
     case 'complete': {
       need('confirmed', 'pending', 'done');
       if (!PAYMENTS.includes(payment_method as PaymentMethod)) throw bad('Escolha a forma de pagamento.');
-      await set("status = 'done', payment_method = ?, completed_at = COALESCE(completed_at, ?), confirmed_at = COALESCE(confirmed_at, ?)",
-        payment_method, now, now);
+      // Valor cobrado: pode subir (desenho, detalhe extra) ou descer (desconto) na hora.
+      // list_price_cents guarda o valor original do agendamento quando houve ajuste.
+      const charged = price_cents === undefined ? a.price_cents : int(price_cents, 'valor', 0, 10_000_00);
+      const original = a.list_price_cents ?? a.price_cents;
+      await set(
+        "status = 'done', payment_method = ?, price_cents = ?, list_price_cents = ?, completed_at = COALESCE(completed_at, ?), confirmed_at = COALESCE(confirmed_at, ?)",
+        payment_method, charged, charged === original ? null : original, now, now,
+      );
       break;
     }
     case 'cancel':
@@ -198,7 +206,12 @@ appointmentRoutes.post('/:id/action', async (c) => {
   }
   const AUDITED: Record<string, string> = { confirm: 'appt_confirmed', complete: 'appt_completed', cancel: 'appt_cancelled', reopen: 'appt_reopened' };
   if (AUDITED[action]) {
-    const extra = action === 'complete' ? ` · ${fmtMoney(a.price_cents)} · ${payment_method}` : action === 'reopen' ? ` · estava ${a.status}` : '';
+    let extra = action === 'reopen' ? ` · estava ${a.status}` : '';
+    if (action === 'complete') {
+      const after = await getAppointment(db, id);
+      const charged = after?.price_cents ?? a.price_cents;
+      extra = ` · ${charged !== a.price_cents ? `${fmtMoney(a.price_cents)} → ${fmtMoney(charged)}` : fmtMoney(charged)} · ${payment_method}`;
+    }
     await audit(c, AUDITED[action], `${a.client_name} · ${fmtDateShort(a.date)} ${a.start_time}${extra}`);
   }
   return c.json(await getAppointment(db, id));

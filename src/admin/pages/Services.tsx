@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { fmtDuration } from '../../../shared/format';
 import { SERVICE_COLORS, type Service } from '../../../shared/types';
 import { api, errorMessage } from '../../lib/api';
-import { preparePhoto } from '../../lib/image';
+import { photoName } from '../../lib/image';
+import PhotoCropper from '../PhotoCropper';
 import { useAdmin } from '../context';
 import { centsToInput, confirmDialog, Empty, Icon, Money, PageHead, parseMoney, Sheet, toast } from '../ui';
 
@@ -94,6 +95,7 @@ function ServiceForm({ service, combo, onClose }: { service: Service | null; com
   const [items, setItems] = useState<number[]>(service?.items.map((i) => i.id) ?? []);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(service?.photo_url ?? null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -104,15 +106,15 @@ function ServiceForm({ service, combo, onClose }: { service: Service | null; com
   const sumPrice = picked.reduce((t, s) => t + s.price_cents, 0);
   const sumDuration = picked.reduce((t, s) => t + s.duration_min, 0);
 
-  async function pickPhoto(file: File | undefined) {
-    if (!file) return;
-    try {
-      const blob = await preparePhoto(file);
-      setPhoto(blob);
-      setPreview(URL.createObjectURL(blob));
-    } catch {
-      toast('Não foi possível usar essa foto. Tente outra.', 'error');
-    }
+  function pickPhoto(file: File | undefined) {
+    if (fileRef.current) fileRef.current.value = '';
+    if (file) setCropping(file);
+  }
+
+  function cropped(blob: Blob) {
+    setCropping(null);
+    setPhoto(blob);
+    setPreview(URL.createObjectURL(blob));
   }
 
   async function save() {
@@ -123,7 +125,7 @@ function ServiceForm({ service, combo, onClose }: { service: Service | null; com
     if (combo && items.length < 2) return toast('Escolha pelo menos 2 serviços para o combo.', 'error');
     const fd = new FormData();
     fd.set('data', JSON.stringify({ name, description, price_cents: cents, duration_min: duration, active, is_combo: combo, items, color }));
-    if (photo) fd.set('photo', photo, photo.type === 'image/webp' ? 'foto.webp' : 'foto.jpg');
+    if (photo) fd.set('photo', photo, photoName(photo));
     setBusy(true);
     try {
       await api(service ? `/api/admin/services/${service.id}` : '/api/admin/services', { method: service ? 'PUT' : 'POST', body: fd });
@@ -159,6 +161,16 @@ function ServiceForm({ service, combo, onClose }: { service: Service | null; com
         {preview && <span className="photo-change"><Icon name="camera" size={16} /> Trocar</span>}
       </button>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
+      {cropping && (
+        <PhotoCropper
+          file={cropping}
+          aspect={4 / 3}
+          title="Recortar foto"
+          hint="É assim que a foto aparece no site. Arraste e use dois dedos para aproximar."
+          onDone={cropped}
+          onCancel={() => setCropping(null)}
+        />
+      )}
 
       <label className="field"><span>Nome</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={combo ? 'Ex.: Pé e mão' : 'Ex.: Esmaltação em gel'} /></label>
       <label className="field"><span>Descrição curta <small>(aparece no site)</small></span><textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} /></label>

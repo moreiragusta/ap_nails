@@ -2,13 +2,11 @@ import { Hono } from 'hono';
 import { getService, listServices } from '../db';
 import { bad, type AppEnv, type Ctx } from '../env';
 import { fmtMoney } from '../../shared/format';
-import { audit, detectImage } from '../security';
+import { readPhoto, storePhoto } from '../photos';
+import { audit } from '../security';
 import { idParam, int, longText, text } from '../util';
 
 export const serviceRoutes = new Hono<AppEnv>();
-
-const MAX_PHOTO = 3 * 1024 * 1024;
-const PHOTO_TYPES = ['image/webp', 'image/jpeg', 'image/png'];
 
 serviceRoutes.get('/', async (c) => c.json(await listServices(c.env.DB)));
 
@@ -21,7 +19,7 @@ async function save(c: Ctx, id: number | null) {
   const form = await c.req.parseBody();
   let data: Record<string, unknown>;
   try { data = JSON.parse(String(form.data ?? '{}')); } catch { throw bad('Dados inválidos.'); }
-  const photo = form.photo instanceof File && form.photo.size > 0 ? form.photo : null;
+  const photo = await readPhoto(form.photo);
 
   const name = text(data.name, 80);
   if (name.length < 2) throw bad('Informe o nome do serviço.');
@@ -39,15 +37,6 @@ async function save(c: Ctx, id: number | null) {
   const current = id ? await getService(db, id) : null;
   if (id && !current) throw bad('Serviço não encontrado.', 404);
   if (!photo && !current?.photo_key) throw bad('A foto do serviço é obrigatória.');
-  // Confere o conteúdo real do arquivo, não só o tipo informado pelo navegador.
-  let photoBytes: ArrayBuffer | null = null;
-  let photoType: string | null = null;
-  if (photo) {
-    if (photo.size > MAX_PHOTO) throw bad('Foto muito grande (máx. 3 MB).');
-    photoBytes = await photo.arrayBuffer();
-    photoType = detectImage(new Uint8Array(photoBytes.slice(0, 16)));
-    if (!photoType || !PHOTO_TYPES.includes(photoType)) throw bad('Arquivo inválido. Envie uma foto (JPG, PNG ou WebP).');
-  }
 
   if (!id) {
     const max = await db.prepare('SELECT COALESCE(MAX(sort), -1) AS m FROM services').first<{ m: number }>();
@@ -68,10 +57,8 @@ async function save(c: Ctx, id: number | null) {
   }
   await db.batch(stmts);
 
-  if (photoBytes && photoType) {
-    const ext = photoType === 'image/webp' ? 'webp' : photoType === 'image/png' ? 'png' : 'jpg';
-    const key = `services/${id}-${Date.now()}.${ext}`;
-    await c.env.PHOTOS.put(key, photoBytes, { httpMetadata: { contentType: photoType } });
+  if (photo) {
+    const key = await storePhoto(c.env.PHOTOS, 'services', id, photo);
     await db.prepare('UPDATE services SET photo_key = ? WHERE id = ?').bind(key, id).run();
     if (current?.photo_key) await c.env.PHOTOS.delete(current.photo_key);
   }
