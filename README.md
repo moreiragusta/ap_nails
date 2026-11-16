@@ -118,6 +118,19 @@ O site fica em `https://ap-nails.<sua-conta>.workers.dev`. Para usar domínio pr
 4. Em **Ajustes → Seu negócio**, preencha o endereço. Ele aparece no mapa do site e no lembrete.
 5. Cadastre os serviços e combos com foto. Um serviço sem foto não aparece no site.
 
+## Mudanças com a produção em uso
+
+A Amanda já usa o sistema com dados reais. **Nenhuma mudança vai direto para a produção**: sempre backup → ambiente de teste → produção. O protocolo completo está em [`docs/CONTINUIDADE.md`](docs/CONTINUIDADE.md#13-protocolo-de-mudanças-dados-reais-em-produção).
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run db:backup` | Backup da produção (banco, fotos, marcador do Time Travel) em `backups/` — **não versionar** |
+| `npm run staging:refresh -- --novo` | Backup novo e recria o ambiente de teste com os dados anonimizados |
+| `npm run db:migrate:staging` | Aplica as migrações no banco de teste |
+| `npm run deploy:staging` | Publica em https://ap-nails-staging.nukkitech.workers.dev |
+| `npm run db:migrate:remote` | Backup e depois migrações na produção |
+| `npm run deploy` | Backup e depois publicação na produção |
+
 ## Manutenção
 
 - **Senha esquecida**: a própria Amanda resolve em *Esqueci minha senha*, com o código de recuperação. Só se ela perder a senha **e** o código, a NUKKI gera um novo link de primeiro acesso:
@@ -126,11 +139,8 @@ O site fica em `https://ap-nails.<sua-conta>.workers.dev`. Para usar domínio pr
   ```
 - **Galeria e textos da landing**: `src/landing/content.ts` e fotos em `public/gallery/` (WebP, cerca de 1200 px). Depois de alterar, rode `npm run deploy`.
 - **Logs**: `npx wrangler tail`, ou o painel da Cloudflare → Workers → ap-nails → Logs.
-- **Backup do banco**:
-  ```bash
-  npx wrangler d1 export ap-nails --remote --output=backup.sql
-  ```
-- **Novas tabelas ou colunas**: crie `migrations/0002_*.sql` e rode `npm run db:migrate:remote`.
+- **Backup**: `npm run db:backup` (banco + fotos).
+- **Novas tabelas ou colunas**: crie `migrations/0004_*.sql` (a próxima da sequência), teste com `npm run db:migrate:staging` e só depois rode `npm run db:migrate:remote`.
 
 ## Segurança
 

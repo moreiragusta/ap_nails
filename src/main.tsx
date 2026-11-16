@@ -15,8 +15,23 @@ if (location.pathname.startsWith('/admin')) {
 // O painel é carregado à parte: a landing fica leve para as clientes.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
+// Ambiente de teste (ap-nails-staging…): faixa fixa para não confundir com o site real.
+const isStaging = location.hostname.includes('staging');
+if (isStaging) {
+  document.title = `[TESTE] ${document.title}`;
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex, nofollow';
+  document.head.appendChild(robots);
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {isStaging && (
+      <div className="staging-banner" role="status">
+        Ambiente de TESTE — dados fictícios. Agendamentos aqui não valem.
+      </div>
+    )}
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />

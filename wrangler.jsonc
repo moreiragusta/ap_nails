@@ -35,6 +35,34 @@
     "VAPID_PUBLIC_KEY": "BGz_3uGmhGTIQwE5T1UEyd0Ee3pM2JgKc4QnUO62NZZ9WNaY7kX14rFKbIUL8YHf-pWYGLwre38o6iX0nIjPaFs",
     // Chave pública do Cloudflare Turnstile (antirrobô). Obrigatória em produção.
     "TURNSTILE_SITE_KEY": "0x4AAAAAAF-qtKZZ9w0nGqjI"
-  }
+  },
   // Segredos (wrangler secret put): VAPID_PRIVATE_KEY, TURNSTILE_SECRET_KEY
+
+  "env": {
+    // Ambiente de TESTE (https://ap-nails-staging.nukkitech.workers.dev).
+    // Banco, fotos e chaves próprios: nada aqui toca os dados da produção.
+    // Publicar: npm run deploy:staging  ·  Migrar: npm run db:migrate:staging
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ap-nails-staging",
+          "database_id": "143b655b-d8b0-47a6-a861-0d2b333f23f8",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "PHOTOS", "bucket_name": "ap-nails-photos-staging" }
+      ],
+      "triggers": { "crons": ["*/15 * * * *"] },
+      "vars": {
+        "BUSINESS_TZ": "America/Sao_Paulo",
+        "VAPID_SUBJECT": "mailto:nukkitech@gmail.com",
+        "VAPID_PUBLIC_KEY": "BLj90QuFF0zoSjEOi55qPqURVlE7xYo-OYr1BFV9E5wMZk6nsrNg7nAhz14z5ggngmV3Jqalus772ZbT5Tnxirw",
+        // Chave de TESTE do Turnstile (sempre aprova): o teste não precisa de widget próprio
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+      }
+      // Segredos próprios (wrangler secret put NOME --env staging): VAPID_PRIVATE_KEY, TURNSTILE_SECRET_KEY
+    }
+  }
 }
