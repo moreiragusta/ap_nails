@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { fmtDayMonth, monthName, monthShort } from '../../../shared/format';
-import { addDays, addMonths, daysBetween, endOfMonth, startOfMonth, weekdayOf } from '../../../shared/time';
+import { fmtDayMonth, monthName } from '../../../shared/format';
+import { addDays, addMonths, daysBetween, endOfMonth, startOfMonth } from '../../../shared/time';
 import { PAYMENT_LABEL, type Appointment, type Expense, type PaymentMethod } from '../../../shared/types';
 import { api, errorMessage } from '../../lib/api';
 import { useApptActions } from '../actions';
 import ApptCard from '../ApptCard';
+import FinanceChart, { METHOD_COLOR } from '../FinanceChart';
 import { useAdmin } from '../context';
 import { Avatar, bumpData, centsToInput, confirmDialog, Empty, Icon, Loading, Money, PageHead, parseMoney, SecHead, Sheet, toast, useDataVersion } from '../ui';
 
@@ -19,9 +20,9 @@ interface Report {
   };
   previous: { revenue: number; count: number } | null;
   overdue: Appointment[];
-  by_day: { date: string; total: number; count: number }[];
   by_day_expected: { date: string; total: number }[];
-  by_month: { month: string; revenue: number; expenses: number }[];
+  by_day_method: { date: string; method: string | null; total: number }[];
+  by_day_expenses: { date: string; total: number }[];
   by_service: { name: string; count: number; total: number; photo_url: string | null }[];
   by_client: { id: number; name: string; count: number; total: number }[];
   by_method: { method: PaymentMethod | null; count: number; total: number }[];
@@ -30,14 +31,11 @@ interface Report {
   expenses: Expense[];
 }
 
-type Period = 'week' | 'month' | 'year' | 'custom';
-const PAY_COLORS: Record<string, string> = { pix: '#32BCAD', cash: '#2F8A57', debit: '#3B6FB6', credit: '#8A4FBF', null: '#d8cdc9' };
+type Period = 'month' | 'year' | 'custom';
+/** Mesmas cores do gráfico ("Não informado" = none / null). */
+const PAY_COLORS: Record<string, string> = { ...METHOD_COLOR, null: METHOD_COLOR.none };
 
 function rangeFor(period: Period, anchor: string, custom: { from: string; to: string }) {
-  if (period === 'week') {
-    const from = addDays(anchor, -weekdayOf(anchor));
-    return { from, to: addDays(from, 6), cmpFrom: addDays(from, -7), cmpTo: addDays(from, -1) };
-  }
   if (period === 'month') {
     const from = startOfMonth(anchor);
     const prev = addMonths(from, -1);
@@ -57,15 +55,14 @@ function label(period: Period, from: string, to: string) {
   return `${fmtDayMonth(from)} a ${fmtDayMonth(to)}`;
 }
 
-/** Nome do período anterior, por extenso: "outubro", "a semana anterior", "2025"… */
+/** Nome do período anterior, por extenso: "outubro", "2025"… */
 const PREV_NAME: Record<Period, (from: string) => string> = {
-  week: () => 'a semana anterior',
   month: (from) => monthName(Number(addMonths(from, -1).slice(5, 7))),
   year: (from) => String(Number(from.slice(0, 4)) - 1),
   custom: () => 'o período anterior',
 };
-/** "do mês", "da semana"… para "previsto até o fim do mês". */
-const PERIOD_END: Record<Period, string> = { week: 'da semana', month: 'do mês', year: 'do ano', custom: 'do período' };
+/** "do mês", "do ano"… para "previsto até o fim do mês". */
+const PERIOD_END: Record<Period, string> = { month: 'do mês', year: 'do ano', custom: 'do período' };
 
 export default function Finance() {
   const { today } = useAdmin();
@@ -92,8 +89,8 @@ export default function Finance() {
   // (Ao só atualizar o mesmo período, os números atuais continuam na tela.)
   const data = loaded && loadedUrl === url ? loaded : null;
 
-  // Meses (e semanas/anos) seguintes ficam livres: mostram o que já está agendado.
-  const shift = (dir: 1 | -1) => setAnchor(period === 'week' ? addDays(anchor, 7 * dir) : period === 'month' ? addMonths(anchor, dir) : `${Number(anchor.slice(0, 4)) + dir}${anchor.slice(4)}`);
+  // Meses e anos seguintes ficam livres: mostram o que já está agendado.
+  const shift = (dir: 1 | -1) => setAnchor(period === 'month' ? addMonths(anchor, dir) : `${Number(anchor.slice(0, 4)) + dir}${anchor.slice(4)}`);
   const future = r.from > today;
   const current = r.from <= today && r.to >= today;
   const [overdueOpen, setOverdueOpen] = useState(false);
@@ -102,14 +99,15 @@ export default function Finance() {
     <div className="page">
       <PageHead title="Financeiro" />
       <div className="seg">
-        {([['week', 'Semana'], ['month', 'Mês'], ['year', 'Ano'], ['custom', 'Período']] as [Period, string][]).map(([k, l]) => (
+        {([['month', 'Mês'], ['year', 'Ano'], ['custom', 'Período']] as [Period, string][]).map(([k, l]) => (
           <button key={k} type="button" className={period === k ? 'is-active' : ''} onClick={() => { setPeriod(k); setAnchor(today); }}>{l}</button>
         ))}
       </div>
       {period === 'custom' ? (
         <div className="two-cols">
-          <label className="field"><span>De</span><input type="date" value={custom.from} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} /></label>
-          <label className="field"><span>Até</span><input type="date" value={custom.to} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} /></label>
+          {/* "Até" nunca fica antes de "De" (o período ficaria inválido). */}
+          <label className="field"><span>De</span><input type="date" value={custom.from} onChange={(e) => e.target.value && setCustom({ from: e.target.value, to: e.target.value > custom.to ? e.target.value : custom.to })} /></label>
+          <label className="field"><span>Até</span><input type="date" value={custom.to} min={custom.from} onChange={(e) => e.target.value && setCustom({ from: e.target.value < custom.from ? e.target.value : custom.from, to: e.target.value })} /></label>
         </div>
       ) : (
         <div className="period-nav">
@@ -192,7 +190,7 @@ export default function Finance() {
             )}
           </div>
 
-          <div className="chart surface"><Chart data={data} period={period} today={today} /></div>
+          <div className="chart surface"><FinanceChart data={data} kind={period} today={today} /></div>
 
           {/* Num período futuro ainda não há o que ranquear: só o previsto e as despesas. */}
           {!future && (
@@ -274,59 +272,6 @@ function Delta({ now, before, prev }: { now: number; before: number | null; prev
   const pct = Math.round(((now - before) / before) * 100);
   if (pct === 0) return <span className="delta flat">Igual a {prev}</span>;
   return <span className={`delta ${pct > 0 ? 'up' : 'down'}`}>{pct > 0 ? '↑' : '↓'} {Math.abs(pct)}% em relação a {prev}</span>;
-}
-
-function Chart({ data, period, today }: { data: Report; period: Period; today: string }) {
-  if (period === 'year') {
-    const max = Math.max(1, ...data.by_month.flatMap((m) => [m.revenue, m.expenses]));
-    return (
-      <>
-        <div className="bars" role="img" aria-label="Faturamento e despesas por mês">
-          {data.by_month.map((m) => (
-            <div key={m.month} className="bar-col" title={m.month}>
-              <div className="bar-pair">
-                <div className={`bar${m.revenue ? ' v' : ''}`} style={{ height: `${Math.max(3, (m.revenue / max) * 100)}%` }} />
-                <div className={`bar${m.expenses ? ' exp' : ''}`} style={{ height: `${Math.max(3, (m.expenses / max) * 100)}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="axis">{data.by_month.map((m) => <span key={m.month}>{monthShort(Number(m.month.slice(5)))[0].toUpperCase()}</span>)}</div>
-        <div className="legend-bars"><span><i style={{ background: '#b0675b' }} />Faturamento</span><span><i style={{ background: '#c9773b' }} />Despesas</span></div>
-      </>
-    );
-  }
-  const n = daysBetween(data.from, data.to) + 1;
-  if (n > 62) return <p className="hint" style={{ margin: 0 }}>Escolha até 2 meses para ver o gráfico por dia.</p>;
-  const days = Array.from({ length: n }, (_, i) => addDays(data.from, i));
-  const done = (d: string) => data.by_day.find((x) => x.date === d)?.total ?? 0;
-  const planned = (d: string) => data.by_day_expected.find((x) => x.date === d)?.total ?? 0;
-  const max = Math.max(1, ...days.map((d) => done(d) + planned(d)));
-  const mid = days[Math.floor((n - 1) / 2)];
-  const hasPlanned = data.by_day_expected.length > 0;
-  return (
-    <>
-      <div className="bars" role="img" aria-label="Faturamento e previsto por dia">
-        {days.map((d) => {
-          const v = done(d);
-          const p = planned(d);
-          return (
-            <div key={d} className="bar-col" title={fmtDayMonth(d)}>
-              {/* Concluído embaixo; previsto (mais claro) em cima. */}
-              <div className="bar-stack">
-                {p > 0 && <div className="bar plan" style={{ height: `${(p / max) * 100}%` }} />}
-                <div className={`bar${v ? ' v' : ''}${d === today ? ' today' : ''}`} style={{ height: v ? `${(v / max) * 100}%` : '3px', flex: 'none' }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="axis"><span>{fmtDayMonth(days[0])}</span><span>{fmtDayMonth(mid)}</span><span>{fmtDayMonth(days[n - 1])}</span></div>
-      {hasPlanned && (
-        <div className="legend-bars"><span><i style={{ background: '#b0675b' }} />Concluído</span><span><i className="plan-swatch" />Previsto</span></div>
-      )}
-    </>
-  );
 }
 
 function ServiceRows({ rows }: { rows: Report['by_service'] }) {

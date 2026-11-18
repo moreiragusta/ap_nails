@@ -30,6 +30,14 @@ financeRoutes.get('/', async (c) => {
   const hasCmp = isDate(cmpFrom) && isDate(cmpTo);
 
   const monthsFrom = startOfMonth(addMonths(to, -5));
+  // Para o gráfico: por dia, o recebido em cada forma de pagamento e as despesas.
+  // O painel agrupa em semanas ou meses conforme o período escolhido.
+  const [byDayMethod, byDayExpenses] = await Promise.all([
+    db.prepare(`SELECT date, payment_method AS method, SUM(price_cents) AS total FROM appointments WHERE ${DONE} GROUP BY date, payment_method`)
+      .bind(from, to).all<{ date: string; method: string | null; total: number }>(),
+    db.prepare('SELECT date, SUM(amount_cents) AS total FROM expenses WHERE date BETWEEN ?1 AND ?2 GROUP BY date')
+      .bind(from, to).all<{ date: string; total: number }>(),
+  ]);
   const [upcoming, overdue, overdueList, byDayExpected] = await Promise.all([
     db.prepare(`SELECT COALESCE(SUM(price_cents),0) AS total, COUNT(*) AS count FROM appointments WHERE ${UPCOMING}`).bind(from, to, today, nowTime).first<{ total: number; count: number }>(),
     db.prepare(`SELECT COALESCE(SUM(price_cents),0) AS total, COUNT(*) AS count FROM appointments WHERE ${OVERDUE}`).bind(from, to, today, nowTime).first<{ total: number; count: number }>(),
@@ -79,6 +87,8 @@ financeRoutes.get('/', async (c) => {
     overdue: overdueList.results,
     by_day: byDay.results,
     by_day_expected: byDayExpected.results,
+    by_day_method: byDayMethod.results,
+    by_day_expenses: byDayExpenses.results,
     by_service: byService.results.map(({ photo_key, ...r }) => ({ ...r, photo_url: photo_key ? `/photos/${photo_key}` : null })),
     // Todos os meses do período, inclusive os sem movimento.
     by_month: Array.from({ length: 24 }, (_, i) => addMonths(from, i).slice(0, 7))
