@@ -159,14 +159,23 @@ body.no-scroll { overflow: hidden; }
  * Cheio verde = confirmado/concluído; anel laranja vazado = aguardando confirmação.
  * Cor E formato diferentes, para distinguir mesmo com pouca luz.
  */
-.dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 8px; margin-top: 3px; }
+/* Altura fixa: pontinhos e pílulas não mudam o tamanho do dia. */
+.dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 12px; margin-top: 2px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-sizing: border-box; }
 .dots i.on { background: var(--sage); }
 .dots i.warn { background: transparent; border: 2px solid #e8870e; }
-.dots em { font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; color: var(--ink-2); margin-left: 1px; }
+/* 4 ou mais: pílulas com o número (verde cheia = confirmados, laranja vazada = aguardando). */
+.dots .pill {
+  min-width: 15px; height: 12px; padding: 0 3px; border-radius: 999px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 9.5px/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em;
+}
+.dots .pill.on { background: var(--sage); color: #fff; }
+.dots .pill.warn { background: #fff; color: #b25f00; box-shadow: inset 0 0 0 1.6px #e8870e; }
 .is-selected .dots i.on { background: #bfe6cd; }
 .is-selected .dots i.warn { border-color: #ffc46b; }
-.is-selected .dots em { color: #f0cbb8; }
+.is-selected .dots .pill.on { background: #bfe6cd; color: #1d5a37; }
+.is-selected .dots .pill.warn { background: transparent; color: #ffd08a; box-shadow: inset 0 0 0 1.6px #ffc46b; }
 .day.is-closed { background: transparent; box-shadow: none; }
 .day.is-closed b, .day.is-closed span { color: var(--ink-3); }
 .day.is-selected { background: var(--mauve); box-shadow: 0 6px 14px rgba(122, 72, 64, .28); }

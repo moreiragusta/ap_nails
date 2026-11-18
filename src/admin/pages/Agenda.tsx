@@ -216,17 +216,29 @@ const WEEK_HEAD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const MAX_DOTS = 3;
 
 /**
- * Um pontinho por atendimento do dia (até 3, depois "+"):
- * bolinha cheia = confirmado/concluído, anel vazado = aguardando confirmação.
+ * Marcas do dia na agenda:
+ *  - até 3 atendimentos: um pontinho por atendimento
+ *    (bolinha verde cheia = confirmado/concluído, anel laranja vazado = aguardando);
+ *  - 4 ou mais: pílulas com o número, no mesmo código de cor e formato —
+ *    verde cheia com os confirmados, laranja vazada com os aguardando ("(5) (2)").
+ *    Assim cabe em qualquer quantidade e o aguardando nunca fica escondido.
  */
 function Dots({ list }: { list: Appointment[] }) {
-  // Aguardando primeiro: com muitos atendimentos, ele nunca fica escondido atrás do "+".
+  const waiting = list.filter((a) => a.status === 'pending').length;
+  const confirmed = list.length - waiting;
+  if (list.length > MAX_DOTS) {
+    return (
+      <span className="dots" aria-hidden="true">
+        {confirmed > 0 && <b className="pill on">{confirmed}</b>}
+        {waiting > 0 && <b className="pill warn">{waiting}</b>}
+      </span>
+    );
+  }
+  // Aguardando primeiro, para ficar sempre no mesmo lugar.
   const sorted = [...list].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || a.start_time.localeCompare(b.start_time));
-  const shown = sorted.slice(0, list.length > MAX_DOTS ? MAX_DOTS - 1 : MAX_DOTS);
   return (
     <span className="dots" aria-hidden="true">
-      {shown.map((a) => <i key={a.id} className={a.status === 'pending' ? 'warn' : 'on'} />)}
-      {list.length > MAX_DOTS && <em>+</em>}
+      {sorted.map((a) => <i key={a.id} className={a.status === 'pending' ? 'warn' : 'on'} />)}
     </span>
   );
 }
