@@ -168,6 +168,9 @@ export default function Finance() {
               <span className="lbl-cost">Despesas</span>
               <Money cents={data.summary.expenses} />
               <small>{data.expenses.length} {data.expenses.length === 1 ? 'lançamento' : 'lançamentos'}</small>
+              <button type="button" className="kpi-add" onClick={() => setSheet('new-expense')} aria-label="Lançar despesa">
+                <Icon name="plus" size={14} /> Lançar
+              </button>
             </div>
             {(() => {
               // No futuro, o lucro é o que está previsto menos as despesas já lançadas.
@@ -221,7 +224,11 @@ export default function Finance() {
             </>
           )}
 
-          <SecHead title="Despesas" action={<button type="button" className="link" onClick={() => setSheet('new-expense')}>+ Lançar</button>} />
+          <SecHead title="Despesas" />
+          <button type="button" className="btn btn-soft btn-block expense-add" onClick={() => setSheet('new-expense')}>
+            <Icon name="plus" size={18} /> Lançar despesa
+            <small>material, aluguel, transporte…</small>
+          </button>
           {data.expenses.length === 0 ? <p className="hint">Nenhuma despesa lançada no período.</p> : (
             <>
               <ExpenseRows rows={data.expenses.slice(0, 4)} onOpen={(e) => setSheet(e)} />

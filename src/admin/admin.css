@@ -154,15 +154,24 @@ body.no-scroll { overflow: hidden; }
 }
 .day span { font-size: 11.5px; color: var(--ink-2); }
 .day b { font-size: 18px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
-.day i { width: 4px; height: 4px; border-radius: 50%; background: transparent; margin-top: 3px; }
-.day i.on { background: var(--gold); }
-.day i.warn { background: var(--amber); }
+/*
+ * Pontinhos da agenda (faixa e calendário): um por atendimento, até 3 (+).
+ * Cheio verde = confirmado/concluído; anel laranja vazado = aguardando confirmação.
+ * Cor E formato diferentes, para distinguir mesmo com pouca luz.
+ */
+.dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 8px; margin-top: 3px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-sizing: border-box; }
+.dots i.on { background: var(--sage); }
+.dots i.warn { background: transparent; border: 2px solid #e8870e; }
+.dots em { font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; color: var(--ink-2); margin-left: 1px; }
+.is-selected .dots i.on { background: #bfe6cd; }
+.is-selected .dots i.warn { border-color: #ffc46b; }
+.is-selected .dots em { color: #f0cbb8; }
 .day.is-closed { background: transparent; box-shadow: none; }
 .day.is-closed b, .day.is-closed span { color: var(--ink-3); }
 .day.is-selected { background: var(--mauve); box-shadow: 0 6px 14px rgba(122, 72, 64, .28); }
 .day.is-selected b { color: #fff6f1; }
 .day.is-selected span { color: #f0cbb8; }
-.day.is-selected i.on, .day.is-selected i.warn { background: #f0cbb8; }
 
 /* Ficha da cliente: hábitos */
 .habits { margin-top: 12px; padding: 4px 14px; }
@@ -188,9 +197,7 @@ body.no-scroll { overflow: hidden; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
 }
 .cal-day b { font-size: 16px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
-.cal-day i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
-.cal-day i.on { background: var(--gold); }
-.cal-day i.warn { background: var(--amber); }
+.cal-day .dots { margin-top: 0; }
 .cal-day.is-past b { color: var(--ink-2); }
 /* Dia em que ela não atende: apagado. */
 .cal-day.is-closed b { color: var(--ink-3); opacity: .55; font-weight: 400; }
@@ -198,13 +205,9 @@ body.no-scroll { overflow: hidden; }
 .cal-day.is-today b { font-weight: 700; }
 .cal-day.is-selected { background: var(--mauve); box-shadow: 0 6px 14px rgba(122, 72, 64, .25); }
 .cal-day.is-selected b { color: #fff6f1; opacity: 1; }
-.cal-day.is-selected i.on, .cal-day.is-selected i.warn { background: #f0cbb8; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
-.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.cal-legend i { width: 6px; height: 6px; border-radius: 50%; }
-.cal-legend i.on { background: var(--gold); }
-.cal-legend i.warn { background: var(--amber); }
-.cal-legend em { font-style: normal; color: var(--ink-3); opacity: .55; font-variant-numeric: lining-nums tabular-nums; }
+.cal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend .dots { margin: 0; }
 
 /* ------------------------------------------------ "precisa de você" */
 .task { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
@@ -491,6 +494,14 @@ body.no-scroll { overflow: hidden; }
 .kpi > span.lbl-pos { color: var(--green); }
 .kpi > span.lbl-neg { color: var(--red); }
 .kpi > span.lbl-cost { color: var(--terracotta); }
+.kpi { position: relative; }
+.kpi-add {
+  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 3px;
+  min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--terracotta-bg); color: var(--terracotta); font: 600 12.5px var(--sans);
+}
+.expense-add { flex-wrap: wrap; row-gap: 0; margin-bottom: 12px; background: var(--terracotta-bg); color: #8f4f1f; min-height: 54px; }
+.expense-add small { flex-basis: 100%; text-align: center; font-size: 12px; font-weight: 400; color: #a5683a; }
 .kpi.is-pos { background: linear-gradient(180deg, var(--green-bg), var(--paper) 85%); }
 .kpi.is-neg { background: linear-gradient(180deg, var(--red-bg), var(--paper) 85%); }
 .axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: lining-nums tabular-nums; }

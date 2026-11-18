@@ -213,6 +213,23 @@ function dayInfo(d: string, appts: Appointment[], hours: WeeklyHour[], exception
 }
 
 const WEEK_HEAD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const MAX_DOTS = 3;
+
+/**
+ * Um pontinho por atendimento do dia (até 3, depois "+"):
+ * bolinha cheia = confirmado/concluído, anel vazado = aguardando confirmação.
+ */
+function Dots({ list }: { list: Appointment[] }) {
+  // Aguardando primeiro: com muitos atendimentos, ele nunca fica escondido atrás do "+".
+  const sorted = [...list].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || a.start_time.localeCompare(b.start_time));
+  const shown = sorted.slice(0, list.length > MAX_DOTS ? MAX_DOTS - 1 : MAX_DOTS);
+  return (
+    <span className="dots" aria-hidden="true">
+      {shown.map((a) => <i key={a.id} className={a.status === 'pending' ? 'warn' : 'on'} />)}
+      {list.length > MAX_DOTS && <em>+</em>}
+    </span>
+  );
+}
 
 /** Mês inteiro: pontinho onde há atendimento (âmbar se aguardando), dia apagado quando ela não atende. */
 function MonthGrid({ month, selected, today, appts, hours, exceptions, onSelect }: {
@@ -227,22 +244,22 @@ function MonthGrid({ month, selected, today, appts, hours, exceptions, onSelect 
       <div className="cal-grid">
         {cells.map((d, i) => {
           if (!d) return <span key={`e${i}`} />;
-          const { list, closed, pending } = dayInfo(d, appts, hours, exceptions);
+          const { list, closed } = dayInfo(d, appts, hours, exceptions);
+          const waiting = list.filter((a) => a.status === 'pending').length;
           return (
             <button key={d} type="button" onClick={() => onSelect(d)}
               className={`cal-day${d === selected ? ' is-selected' : ''}${d === today ? ' is-today' : ''}${closed ? ' is-closed' : ''}${d < today ? ' is-past' : ''}`}
-              aria-label={`${fmtDateLong(d)}${closed ? ', fechado' : ''}${list.length ? `, ${list.length} ${list.length === 1 ? 'atendimento' : 'atendimentos'}` : ''}`}
+              aria-label={`${fmtDateLong(d)}${closed ? ', fechado' : ''}${list.length ? `, ${list.length} ${list.length === 1 ? 'atendimento' : 'atendimentos'}` : ''}${waiting ? `, ${waiting} aguardando confirmação` : ''}`}
               aria-pressed={d === selected}>
               <b>{Number(d.slice(8))}</b>
-              <i className={pending ? 'warn' : list.length ? 'on' : ''} />
+              <Dots list={list} />
             </button>
           );
         })}
       </div>
       <div className="cal-legend">
-        <span><i className="on" />Com atendimento</span>
-        <span><i className="warn" />Aguardando confirmação</span>
-        <span><em>12</em>Não atende</span>
+        <span><span className="dots"><i className="on" /></span>Confirmado</span>
+        <span><span className="dots"><i className="warn" /></span>Aguardando confirmação</span>
       </div>
     </div>
   );
@@ -271,10 +288,10 @@ function DayStrip({ days, selected, today, appts, hours, exceptions, onSelect }:
           return (
             <button key={d} type="button" onClick={() => onSelect(d)}
               className={`day${d === selected ? ' is-selected' : ''}${closed ? ' is-closed' : ''}`}
-              aria-label={`${fmtDateLong(d)}${list.length ? `, ${list.length} atendimentos` : ''}`}>
+              aria-label={`${fmtDateLong(d)}${list.length ? `, ${list.length} ${list.length === 1 ? 'atendimento' : 'atendimentos'}` : ''}${pending ? ', com agendamento aguardando confirmação' : ''}`}>
               <span>{d === today ? 'hoje' : weekdayShort(d)}</span>
               <b>{Number(d.slice(8))}</b>
-              <i className={pending ? 'warn' : list.length ? 'on' : ''} />
+              <Dots list={list} />
             </button>
           );
         })}
