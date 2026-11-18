@@ -8,6 +8,9 @@ import { enablePush, pushState, type PushState } from '../../lib/push';
 import { useAdmin, whatsappFor } from '../context';
 import { NewPasswordFields, passwordReady, RecoveryCodeReveal } from '../AuthScreens';
 import { bumpData, confirmDialog, Empty, Icon, PageHead, Sheet, toast } from '../ui';
+import { photoName } from '../../lib/image';
+import { content as siteContent } from '../../landing/content';
+import PhotoCropper from '../PhotoCropper';
 
 type SaveFn = (patch: Partial<Settings>, msg?: string) => Promise<boolean>;
 
@@ -21,6 +24,7 @@ const TITLES: Record<string, string> = {
   'clientes-despesas': 'Clientes e despesas',
   conta: 'Senha e segurança',
   registro: 'Registro de atividades',
+  sobre: 'Sobre mim',
 };
 
 /** Uma seção de ajustes por página (aberta a partir da aba Mais). */
@@ -52,6 +56,7 @@ export default function SettingsSection() {
     'clientes-despesas': <Others settings={settings} save={save} />,
     conta: <Security />,
     registro: <AuditLog />,
+    sobre: <About settings={settings} save={save} onSettings={setSettings} />,
   }[section];
 
   return (
@@ -62,6 +67,77 @@ export default function SettingsSection() {
         backLabel={section === 'registro' ? 'Segurança' : 'Mais'} />
       {body ?? <Empty title="Página não encontrada" />}
     </div>
+  );
+}
+
+// ------------------------------------------------------------ sobre mim (site)
+
+/** Texto padrão do site, com o primeiro nome dela (o mesmo que aparece enquanto ela não escreve o seu). */
+const defaultAbout = (owner: string) => siteContent.about.paragraphs.map((p) => p.replace('{nome}', owner.split(' ')[0] || 'Amanda')).join('\n\n');
+
+function About({ settings, save, onSettings }: { settings: Settings; save: SaveFn; onSettings: (s: Settings) => void }) {
+  const [text, setText] = useState(settings.about_text || defaultAbout(settings.owner_name));
+  const [cropping, setCropping] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const photo = settings.about_photo_key ? `/photos/${settings.about_photo_key}` : siteContent.about.photo;
+  const isDefaultText = text.trim() === defaultAbout(settings.owner_name).trim();
+
+  async function upload(blob: Blob) {
+    setCropping(null);
+    const fd = new FormData();
+    fd.set('photo', blob, photoName(blob));
+    setBusy(true);
+    try {
+      onSettings(await api<Settings>('/api/admin/settings/about-photo', { method: 'POST', body: fd }));
+      toast('Foto do site trocada');
+    } catch (e) { toast(errorMessage(e), 'error'); }
+    finally { setBusy(false); }
+  }
+
+  async function resetPhoto() {
+    if (!(await confirmDialog('Voltar à foto padrão?', { text: 'A sua foto sai do site.', ok: 'Voltar à padrão' }))) return;
+    try { onSettings(await api<Settings>('/api/admin/settings/about-photo', { method: 'DELETE' })); toast('Foto padrão de volta'); }
+    catch (e) { toast(errorMessage(e), 'error'); }
+  }
+
+  return (
+    <>
+      <p className="hint">É a seção “Sobre mim” da sua página. Uma foto sua e um texto curto aproximam as clientes.</p>
+
+      <div className="field">
+        <span>Foto</span>
+        <button type="button" className="about-pick" onClick={() => fileRef.current?.click()} disabled={busy}>
+          <img src={photo} alt="" />
+          <span className="photo-change"><Icon name="camera" size={16} /> {busy ? 'Enviando…' : 'Trocar foto'}</span>
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setCropping(f); }} />
+        {settings.about_photo_key
+          ? <button type="button" className="link" style={{ alignSelf: 'center', marginTop: 8 }} onClick={resetPhoto}>Voltar à foto padrão</button>
+          : <small style={{ textAlign: 'center' }}>Ainda é a foto que veio com o site.</small>}
+      </div>
+
+      <label className="field">
+        <span>Texto <small>(deixe uma linha em branco entre os parágrafos)</small></span>
+        <textarea rows={9} value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} />
+        <small>{text.length}/1500</small>
+      </label>
+      {!isDefaultText && (
+        <button type="button" className="link" style={{ marginBottom: 16 }} onClick={() => setText(defaultAbout(settings.owner_name))}>Voltar ao texto padrão</button>
+      )}
+
+      <button type="button" className="btn btn-primary btn-block btn-lg"
+        onClick={() => save({ about_text: isDefaultText ? '' : text.trim() }, 'Texto do site salvo')}>
+        Salvar texto
+      </button>
+
+      {cropping && (
+        <PhotoCropper file={cropping} aspect={4 / 5} title="Recortar foto"
+          hint="É assim que a foto aparece no “Sobre mim”. Arraste e use dois dedos para aproximar."
+          onDone={upload} onCancel={() => setCropping(null)} />
+      )}
+    </>
   );
 }
 
@@ -460,6 +536,7 @@ const EVENT_LABEL: Record<string, [string, IconName, string]> = {
   gallery_added: ['Foto adicionada à galeria', 'image', 'ok'],
   gallery_updated: ['Foto da galeria alterada', 'image', ''],
   gallery_removed: ['Foto removida da galeria', 'trash', 'warn'],
+  about_photo_updated: ['Foto do “Sobre mim” alterada', 'image', ''],
   client_updated: ['Cliente alterada', 'users', ''],
   client_deleted: ['Cliente excluída (dados apagados)', 'trash', 'bad'],
   expense_created: ['Despesa lançada', 'wallet', ''],

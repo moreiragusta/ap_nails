@@ -18,11 +18,11 @@ export async function readPhoto(value: unknown): Promise<UploadedPhoto | null> {
 }
 
 /** Grava no R2 e devolve a chave. A chave muda a cada envio (cache longo no navegador). */
-export async function storePhoto(bucket: R2Bucket, prefix: 'services' | 'gallery', name: string | number, photo: UploadedPhoto) {
+export async function storePhoto(bucket: R2Bucket, prefix: 'services' | 'gallery' | 'about', name: string | number, photo: UploadedPhoto) {
   const key = `${prefix}/${name}-${Date.now()}.${photo.ext}`;
   await bucket.put(key, photo.bytes, { httpMetadata: { contentType: photo.type } });
   return key;
 }
 
 /** Chaves aceitas em /photos/*. */
-export const PHOTO_KEY = /^(services|gallery)\/[\w.-]+$/;
+export const PHOTO_KEY = /^(services|gallery|about)\/[\w.-]+$/;

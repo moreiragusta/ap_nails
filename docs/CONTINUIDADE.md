@@ -748,4 +748,5 @@ Feita em etapas pequenas, a pedido do Gustavo. **Nada disso está na produção*
 - **Agendar** (topo, rodapé e botão flutuante) abre a janela já na etapa **Serviço**, com abas Serviços | Combos. Pelo cartão de um serviço, começa no "Dia e horário". Se o serviço faz parte de um combo, aparece a sugestão de trocar pelo combo.
 - **Botão flutuante** dourado (contrasta no creme e no rosé), some no rodapé e com a janela aberta.
 - **Visual**: ondas entre as seções (`WaveEdge`), entrada suave ao rolar (`useReveal`, atributo `data-reveal`), estrelinhas e brilho no botão do topo, ícones SVG no lugar de ‹ › ✕ +, números em Jost. Tudo desliga com "reduzir movimento".
-- Pendente: foto e texto reais do "Sobre mim" e link do crédito da NUKKI.
+- **Sobre mim editável** em *Mais → Sobre mim*: foto (recorte 4:5, gravada no R2 em `about/…`, a anterior é apagada) e texto (parágrafos separados por linha em branco). Ficam nos ajustes `about_photo_key` e `about_text`, sem migração; vazios = padrão de `content.ts`. O `db:backup` copia essa foto.
+- Pendente: a Amanda colocar a foto e o texto dela pelo painel; link do crédito da NUKKI.

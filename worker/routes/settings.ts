@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, type ExceptionKind, type Settings } from '../../share
 import { changePassword, describeDevice, listSessions, recoveryInfo, regenerateRecovery, requireCurrentPassword, revokeSessions } from '../auth';
 import { getSettings, loadExceptions, loadWeekly, saveSettings } from '../db';
 import { bad, type AppEnv } from '../env';
+import { readPhoto, storePhoto } from '../photos';
 import { notifyAdmin } from '../push';
 import { audit, clearIpFailures, clientIp, countryName, geoOf, geoPolicy, listIpBlocks, logEvent, setGeoPolicy } from '../security';
 import { idParam, longText, normalizePhone, text } from '../util';
@@ -47,6 +48,8 @@ settingsRoutes.put('/', async (c) => {
     if (!isTime(b.reminder_notice_time)) throw bad('Horário do aviso inválido.');
     patch.reminder_notice_time = b.reminder_notice_time;
   }
+  // "Sobre mim" do site: vazio volta ao texto padrão. A foto tem rota própria (abaixo).
+  if (b.about_text !== undefined) patch.about_text = longText(b.about_text, 1500);
   if (b.expense_categories !== undefined) {
     const cats = [...new Set((b.expense_categories ?? []).map((x) => text(x, 40)).filter(Boolean))];
     if (!cats.length) throw bad('Mantenha pelo menos uma categoria.');
@@ -65,7 +68,32 @@ const SETTING_LABEL: Partial<Record<keyof Settings, string>> = {
   min_advance_min: 'antecedência mínima', window_days: 'janela de agendamento', tpl_confirm: 'mensagem de confirmação',
   tpl_reminder: 'mensagem de lembrete', tpl_reschedule: 'mensagem de remarcação', reminder_when: 'dia do lembrete',
   reminder_notice_time: 'horário do aviso de lembretes', missing_after_days: 'clientes sumidas', expense_categories: 'categorias de despesa',
+  about_text: 'texto do "Sobre mim"',
 };
+
+// ---------------------------------------------------------- foto do "Sobre mim"
+
+/** Troca a foto (multipart: photo). A anterior é apagada do R2. */
+settingsRoutes.post('/about-photo', async (c) => {
+  const form = await c.req.parseBody();
+  const photo = await readPhoto(form.photo);
+  if (!photo) throw bad('Escolha uma foto.');
+  const before = await getSettings(c.env.DB);
+  const key = await storePhoto(c.env.PHOTOS, 'about', 'sobre', photo);
+  await saveSettings(c.env.DB, { about_photo_key: key });
+  if (before.about_photo_key) await c.env.PHOTOS.delete(before.about_photo_key);
+  await audit(c, 'about_photo_updated', 'foto trocada');
+  return c.json(await getSettings(c.env.DB));
+});
+
+/** Volta para a foto padrão do site. */
+settingsRoutes.delete('/about-photo', async (c) => {
+  const before = await getSettings(c.env.DB);
+  await saveSettings(c.env.DB, { about_photo_key: '' });
+  if (before.about_photo_key) await c.env.PHOTOS.delete(before.about_photo_key);
+  await audit(c, 'about_photo_updated', 'voltou à foto padrão');
+  return c.json(await getSettings(c.env.DB));
+});
 
 // ---------------------------------------------------------- semana padrão
 

@@ -151,6 +151,10 @@ export interface Settings {
   reminder_notice_time: string;
   missing_after_days: number;
   expense_categories: string[];
+  /** Texto do "Sobre mim" no site (parágrafos separados por linha em branco). Vazio = texto padrão do site. */
+  about_text: string;
+  /** Foto do "Sobre mim" no R2 (about/…). Vazio = foto padrão do site. */
+  about_photo_key: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -184,7 +188,9 @@ export const DEFAULT_SETTINGS: Settings = {
   reminder_notice_time: '09:00',
   missing_after_days: 45,
   expense_categories: ['Materiais', 'Aluguel e contas', 'Cursos', 'Marketing', 'Outros'],
+  about_text: '',
+  about_photo_key: '',
 };
 
 /** Chaves que a cliente (site público) pode ver. */
-export const PUBLIC_SETTING_KEYS = ['business_name', 'owner_name', 'address', 'maps_url', 'whatsapp', 'instagram', 'window_days'] as const;
+export const PUBLIC_SETTING_KEYS = ['business_name', 'owner_name', 'address', 'maps_url', 'whatsapp', 'instagram', 'window_days', 'about_text', 'about_photo_key'] as const;

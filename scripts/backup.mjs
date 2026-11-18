@@ -51,11 +51,13 @@ if (!existsSync(join(dir, 'banco.sql')) || statSync(join(dir, 'banco.sql')).size
   process.exit(1);
 }
 
-// 3. Fotos dos serviços e da galeria do site (a galeria existe a partir da migração 0004)
+// 3. Fotos dos serviços, da galeria do site (a partir da migração 0004) e do "Sobre mim"
 const hasGallery = query("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'gallery_photos'")[0].n > 0;
 const keys = query(
   'SELECT photo_key FROM services WHERE photo_key IS NOT NULL'
-  + (hasGallery ? ' UNION SELECT photo_key FROM gallery_photos WHERE photo_key IS NOT NULL' : ''),
+  + (hasGallery ? ' UNION SELECT photo_key FROM gallery_photos WHERE photo_key IS NOT NULL' : '')
+  // A foto do "Sobre mim" fica nos ajustes, guardada como texto JSON ("about/…").
+  + " UNION SELECT json_extract(value, '$') FROM settings WHERE key = 'about_photo_key' AND json_extract(value, '$') <> ''",
 ).map((r) => r.photo_key);
 for (const k of keys) {
   run(['r2', 'object', 'get', `"${BUCKET}/${k}"`, '--remote', `--file="${join(dir, 'photos', k.replace(/\//g, '_'))}"`], { capture: true });

@@ -12,7 +12,11 @@ import { useReveal } from './useReveal';
 import './landing.css';
 
 interface Catalog {
-  business: { business_name: string; owner_name: string; address: string; maps_url: string; whatsapp: string; instagram: string };
+  business: {
+    business_name: string; owner_name: string; address: string; maps_url: string; whatsapp: string; instagram: string;
+    /** "Sobre mim" editado no painel (vazio = padrão do site). */
+    about_text?: string; about_photo_key?: string;
+  };
   services: Service[];
   weekly: WeeklyHour[];
   /** Fotos da galeria cadastradas no painel; null = usar as fotos fixas do site. */
@@ -75,6 +79,11 @@ export default function Landing() {
   const whatsapp = b?.whatsapp || '5518988095805';
   const ownerFirst = firstName(b?.owner_name || content.ownerFullName);
   const hours = catalog ? groupHours(catalog.weekly) : [];
+  // Sobre mim: texto e foto do painel; sem nada lá, os padrões do site.
+  const aboutParagraphs = b?.about_text?.trim()
+    ? b.about_text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+    : content.about.paragraphs.map((p) => p.replace('{nome}', ownerFirst));
+  const aboutPhoto = b?.about_photo_key ? `/photos/${b.about_photo_key}` : content.about.photo;
   const mapsQuery = b?.address ? encodeURIComponent(b.address) : '';
   // Galeria do painel; se a API falhar (ou ainda não tiver galeria), as fotos fixas do site.
   const gallery = catalog?.gallery ?? (catalog || failed ? content.gallery : []);
@@ -214,11 +223,11 @@ export default function Landing() {
       <section className="section section-cream has-wave">
         <WaveEdge fill={BG.cream} />
         <div className="about">
-          <div className="about-photo" data-reveal><img src={content.about.photo} alt={content.ownerFullName} loading="lazy" /></div>
+          <div className="about-photo" data-reveal><img src={aboutPhoto} alt={content.ownerFullName} loading="lazy" /></div>
           <div className="about-text" data-reveal>
             <h2 className="section-title">{content.about.title}</h2>
             <Divider />
-            {content.about.paragraphs.map((p) => <p key={p}>{p.replace('{nome}', ownerFirst)}</p>)}
+            {aboutParagraphs.map((p) => <p key={p}>{p}</p>)}
           </div>
         </div>
       </section>
