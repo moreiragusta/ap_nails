@@ -1,6 +1,6 @@
 # AP Nails — Documento de continuidade
 
-Este documento reúne tudo o que foi feito no projeto até 12/11/2026, as decisões tomadas e o que falta fazer. O objetivo é permitir continuar o trabalho em outra máquina (ou com outra pessoa ou outro assistente) sem precisar do histórico das conversas.
+Este documento reúne tudo o que foi feito no projeto até 16/11/2026, as decisões tomadas e o que falta fazer. O objetivo é permitir continuar o trabalho em outra máquina (ou com outra pessoa ou outro assistente) sem precisar do histórico das conversas.
 
 O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Este arquivo é o **contexto**: por que as coisas são como são, o estado atual e os próximos passos.
 
@@ -27,7 +27,8 @@ O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Est
 ### O que o sistema faz
 
 **Landing (`/`)**
-- Apresentação: logo, chamada, "Sobre mim", galeria, perguntas frequentes, mapa e contatos.
+- Apresentação: logo, chamada, "Sobre mim", galeria ("Alguns trabalhos"), perguntas frequentes, mapa e contatos.
+- A galeria vem do painel (tabela `gallery_photos`). Se a API falhar, a página mostra as fotos fixas de `content.ts`. *(No teste; ainda não está na produção.)*
 - Catálogo de serviços e combos com foto, preço e duração. Só aparece serviço **com foto** e **visível**.
 - Agendamento: a cliente escolhe o serviço, vê **só os horários livres**, informa nome e WhatsApp e passa pelo antirrobô (Turnstile).
 - O agendamento nasce como **Aguardando** e já bloqueia o horário.
@@ -37,6 +38,9 @@ O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Est
 - **Confirmação e lembrete pelo WhatsApp:** abre o WhatsApp com a mensagem pronta (`wa.me`). Não há API paga do WhatsApp.
 - **Clientes:** histórico, observações e total gasto.
 - **Serviços e combos:** com foto (enviada para o R2), ordenação, ocultar e excluir.
+- **Recorte manual das fotos** *(no teste)*: ao escolher uma foto, abre uma tela cheia para arrastar, aproximar com dois dedos ou pela barra e girar 90°. A moldura tem a proporção em que a foto aparece no site: 4:3 nos serviços e 4:5 na galeria.
+- **Galeria do site** *(no teste)*: em *Mais → Galeria do site*, a Amanda adiciona (com recorte), troca, descreve, reordena e remove as fotos de "Alguns trabalhos". Máximo de 24 fotos; a nova entra em primeiro lugar.
+- **Valor final do atendimento** *(no teste)*: ao concluir, dá para alterar o valor cobrado, para mais (um detalhe extra decidido na hora) ou para menos (desconto). O painel mostra a diferença em relação ao valor agendado.
 - **Financeiro:** receitas dos atendimentos concluídos e despesas lançadas.
 - **Ajustes:**
   - dados do negócio;
@@ -63,19 +67,40 @@ O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Est
 - [x] HTTPS obrigatório em **todas** as páginas, verificado em produção (`http://` → 301 para `https://`; envio de dados por http → 403).
 - [x] **Amanda já usa o sistema**: criou a senha e cadastrou dados reais (em 16/11: 6 serviços com foto, 11 clientes, 16 agendamentos, 2 folgas).
 - [x] **Ambiente de teste** `ap-nails-staging` com banco, fotos e chaves próprios (seção 13).
-- [x] **Backup** da produção em `backups/2026-11-16_0900/` (só nesta máquina), restauração testada.
+- [x] **Backups** da produção em `backups/2026-11-16_0900/`, `_0912/` e `_0938/` (só nesta máquina), restauração testada.
+- [x] A produção continua **só com as migrações 0001–0003** e o código do commit `d1bb039`. Os dados reais foram conferidos depois dos testes: nada mudou.
+
+### No ambiente de teste, aguardando aprovação
+
+Os três pedidos da Amanda (commit `a9d6ce0`, seção 14):
+- recorte manual das fotos;
+- galeria do site editável pelo painel;
+- valor final alterável ao concluir o atendimento.
+
+Situação:
+- Testados no local e publicados no teste, onde a migração `0004` já foi aplicada.
+- **Não foram para a produção.** Falta:
+  1. a aprovação do Gustavo depois de testar no celular;
+  2. `npm run db:migrate:remote`;
+  3. `npm run deploy` (seção 13, passo 6).
 
 ### Branches
 
 | Branch | Situação |
 | --- | --- |
 | `main` | MVP + redesign + segurança + logo (PRs #1, #2, #3 já juntados) |
-| `feat/publicacao` | **Enviado ao GitHub, PR ainda não aberto/juntado.** Contém a configuração de produção no `wrangler.jsonc` e o HTTPS nas páginas. **O site publicado já roda esse código**: junte ao `main` antes de começar qualquer trabalho novo |
+| `feat/publicacao` | `d0dc49a` (configuração de produção e HTTPS) **enviado** ao GitHub. `d1bb039` (backup, ambiente de teste e este documento) **só local, ainda não enviado**. PR ainda não aberto. **O site publicado já roda esse código** |
+| `feat/fotos-galeria-valor` | `a9d6ce0`, criada a partir de `feat/publicacao`. **Só local, não enviada.** É o que está no ambiente de teste |
+
+Ordem sugerida para juntar ao `main`:
+1. enviar e juntar `feat/publicacao`;
+2. depois de aprovada e publicada na produção, `feat/fotos-galeria-valor`.
 
 ### Ainda não feito
 
+- Publicar na produção as mudanças que estão no teste (acima).
 - Domínio próprio. O site está só no `workers.dev`, então o WAF e as regras do painel da Cloudflare ainda não estão ativos (ver seção 8).
-- Correções pendentes no app (a levantar) e **remodelação da landing page** (ver seção 10).
+- Outros ajustes no app (o Gustavo vai listar) e **remodelação da landing page** (ver seção 10).
 
 ---
 
@@ -185,7 +210,8 @@ Cloudflare Worker "ap-nails"  ── run_worker_first: true (todo pedido passa p
   ├─ requireHttps            → http:// vira https://
   ├─ /api/public/*           → catálogo, horários livres, agendar (Turnstile + limites)
   ├─ /api/admin/*            → sameOrigin (CSRF) → geoGuard (só Brasil) → requireAuth
-  ├─ /photos/*               → fotos dos serviços (R2), cache longo
+  ├─ /photos/*               → fotos dos serviços e da galeria (R2), cache longo;
+  │                            só chaves services/… e gallery/… (PHOTO_KEY)
   └─ *                       → arquivos do site (ASSETS) com SPA fallback
         │
         ├─ D1 (SQLite)       → dados
@@ -222,7 +248,8 @@ worker/
   push.ts          envio de notificações
   db.ts / util.ts  utilitários de banco e validação
   env.ts           tipos dos bindings (DB, PHOTOS, ASSETS, vars, segredos)
-  routes/          public, appointments, services, clients, finance, settings
+  photos.ts        validação da foto pelo conteúdo real (máx. 3 MB; WebP/JPEG/PNG) e gravação no R2
+  routes/          public, appointments, services, gallery, clients, finance, settings
 
 src/
   main.tsx         rotas: "/" landing, "/admin/*" painel
@@ -230,18 +257,21 @@ src/
   landing/         Landing.tsx, BookingSheet.tsx (agendamento), Gallery.tsx, Ornaments.tsx,
                    content.ts (textos fixos), landing.css
   admin/           AdminApp.tsx (roteamento/estado), AuthScreens.tsx (login, primeiro acesso,
-                   recuperação, bloqueio), pages/ (Agenda, Clients, Finance, Services, More,
-                   Settings), AppointmentForm/Sheet, ApptCard, ui.tsx, admin.css (tokens próprios)
-  lib/             api.ts, image.ts (redimensiona foto antes do envio), phone.ts, push.ts, turnstile.tsx
+                   recuperação, bloqueio), pages/ (Agenda, Clients, Finance, Services, Gallery,
+                   More, Settings), AppointmentForm/Sheet, ApptCard, PhotoCropper.tsx (recorte),
+                   ui.tsx, admin.css (tokens próprios)
+  lib/             api.ts, image.ts (carrega com orientação EXIF, recorta e comprime em WebP),
+                   phone.ts, push.ts, turnstile.tsx
 
 public/
   _headers         CSP, HSTS, nosniff, frame-ancestors, painel sem cache e sem indexação
   brand/           logo.webp, ícones (192, 512, maskable), apple-touch-icon, favicon, og-image
-  gallery/         fotos da galeria (provisórias)
+  gallery/         fotos iniciais da galeria (a migração 0004 as cadastra no banco)
   manifest.webmanifest, sw.js
 
 design/admin-v2.html   protótipo estático do redesign do painel (direção "ateliê")
-scripts/               generate-vapid.mjs, setup-link.mjs
+scripts/               generate-vapid.mjs, setup-link.mjs (--local/--remote/--staging),
+                       backup.mjs (npm run db:backup), staging-refresh.mjs (npm run staging:refresh)
 ```
 
 ### Banco de dados (tabelas)
@@ -251,7 +281,8 @@ scripts/               generate-vapid.mjs, setup-link.mjs
 | `settings` | Ajustes chave/valor. Chaves começando com `_` são internas: `_password_hash`, `_recovery`, `_lock`, `_setup`, `_geo` |
 | `services`, `combo_items` | Serviços e combos (combo = serviço composto de outros) |
 | `clients` | Clientes, identificadas pelo WhatsApp |
-| `appointments` | Agendamentos (status, preço gravado no momento, datas de envio, alerta e lembrete) |
+| `appointments` | Agendamentos: status, preço gravado no momento, datas de envio, alerta e lembrete. `price_cents` é o valor cobrado. `list_price_cents` *(0004)* guarda o valor agendado original quando a Amanda altera o valor ao concluir; fica `NULL` se não houve mudança |
+| `gallery_photos` *(0004)* | Fotos de "Alguns trabalhos": `photo_key` (R2) **ou** `static_src` (foto fixa em `public/gallery/`), `alt` e `sort` |
 | `weekly_hours`, `date_exceptions` | Expediente semanal e folgas/bloqueios por data |
 | `expenses` | Despesas do financeiro |
 | `sessions` | Sessões do painel (hash do token, aparelho, IP, país, cidade) |
@@ -268,6 +299,7 @@ scripts/               generate-vapid.mjs, setup-link.mjs
   - `/me`;
   - `/appointments` (lista, `/attention`, `/slots`, `/:id`, criar, editar, `/:id/action`);
   - `/services` (CRUD e `/reorder`);
+  - `/gallery` *(0004)*: listar, adicionar (multipart `photo` + `alt`), `PUT /:id` (trocar foto ou descrição), `/reorder` (`{ ids }`), `DELETE /:id`;
   - `/clients`;
   - `/finance` (e `/expenses`);
   - `/settings` (ajustes, `/hours`, `/exceptions`, `/password`, `/recovery-code`, `/security`, `/audit`, `/geo`, `/ip-blocks/:ip`, `/sessions/*`, `/push/*`).
@@ -283,6 +315,8 @@ scripts/               generate-vapid.mjs, setup-link.mjs
 - **Expiração de 48 h:** se a cliente não responder em 48 h **depois do envio da confirmação**, o agendamento vira *Expirado* e o horário é liberado. Não expira se o atendimento acontecer antes.
 - **Agendamento lançado no painel** já nasce confirmado. Pode ficar fora do expediente; o painel avisa se houver conflito.
 - **Financeiro** usa o preço gravado no agendamento. Mudar o preço do serviço não altera o histórico.
+- **Valor final:** ao concluir, a Amanda pode cobrar outro valor (de R$ 0 a R$ 10.000). O financeiro passa a usar o valor cobrado, e o original fica em `list_price_cents`. O registro de atividades guarda a mudança (ex.: "R$ 35,00 → R$ 50,00 · pix"). Trocar o serviço do agendamento descarta o valor original guardado.
+- **Fotos:** o recorte e a compressão acontecem no celular (WebP, até 1200 px de largura). O servidor confere o tipo real do arquivo. Ao trocar uma foto da galeria, a antiga é apagada do R2.
 - **Mensagens de WhatsApp** são modelos editáveis com variáveis como `{nome}`, `{servico}`, `{data}`, `{hora}`, `{valor}` e `{endereco}`.
 
 ---
@@ -314,7 +348,7 @@ A tabela completa está no `README.md`, seção **Segurança**. Os pontos princi
 ### Critério 4 — Monitoramento e auditoria
 
 - **Registro de acessos:** todo login (certo ou errado), bloqueio, recuperação e desconexão, com IP, aparelho, país, cidade e provedor (`request.cf`).
-- **Ações críticas** registradas com o antes e o depois (ex.: "R$ 45,90 → R$ 52,90"): agendamentos, serviços, clientes, despesas, ajustes, horários e folgas.
+- **Ações críticas** registradas com o antes e o depois (ex.: "R$ 45,90 → R$ 52,90"): agendamentos (inclusive o valor final), serviços, galeria (`gallery_added`, `gallery_updated`, `gallery_removed`), clientes, despesas, ajustes, horários e folgas.
 - **Tela:** *Mais → Registro de atividades*, com filtros Tudo / Alertas / Acessos / Alterações.
 - **Alertas de comportamento**, que geram push no celular:
   - país novo;
@@ -389,6 +423,8 @@ Só em `localhost`, estes cabeçalhos simulam outro visitante: `x-dev-ip`, `x-de
 | `fa90861` | Logo oficial no site, painel e ícones (PR #2) |
 | `77daf61` | HTTPS obrigatório, bloqueio de IP, restrição por país, auditoria e alertas (PR #3) |
 | `d0dc49a` | Configuração de produção e HTTPS em todas as páginas (`feat/publicacao`, PR pendente) |
+| `d1bb039` | Backup da produção, ambiente de teste e este documento (`feat/publicacao`, ainda não enviado) |
+| `a9d6ce0` | Recorte manual das fotos, galeria editável e valor final do atendimento, com a migração 0004 (`feat/fotos-galeria-valor`; só no teste) |
 
 A especificação original do MVP está no documento **"AP Nails — Especificação do MVP"** (Claude Docs da conta).
 
@@ -398,20 +434,24 @@ A especificação original do MVP está no documento **"AP Nails — Especifica�
 
 ### 10.1 Imediato
 
-1. Abrir e juntar o PR de `feat/publicacao` no `main`.
-2. A Amanda já criou a senha e cadastrou serviços (com foto), clientes, agendamentos e folgas. Confirmar com ela se as notificações chegam no celular.
-3. Definir o domínio e aplicar os ajustes de WAF (seção 8).
+1. Testar no celular, no ambiente de teste, o recorte, a galeria e o valor final (roteiro na seção 14).
+2. Com a aprovação, publicar na produção: `npm run db:migrate:remote` e depois `npm run deploy` (seção 13, passos 6 e 7).
+3. Enviar as branches e juntar ao `main`: primeiro `feat/publicacao`, depois `feat/fotos-galeria-valor`.
+4. Confirmar com a Amanda se as notificações chegam no celular.
+5. Definir o domínio e aplicar os ajustes de WAF (seção 8).
 
 ### 10.2 Correções no app
 
-> Lista a preencher com os pontos levantados. Sugestão: anote cada item com **tela, o que acontece e o que deveria acontecer**.
-
-- [ ] …
-- [ ] …
+Pedidos da Amanda depois do primeiro uso:
+- [x] Recorte manual das fotos dos serviços. *(no teste)*
+- [x] Alterar as fotos de "Alguns trabalhos" com o mesmo recorte. *(no teste)*
+- [x] Alterar o valor ao concluir o atendimento, para mais ou para menos. *(no teste)*
+- [ ] Outros ajustes que o Gustavo vai listar. Sugestão: anote cada item com **tela, o que acontece e o que deveria acontecer**.
 
 Itens conhecidos que podem entrar aqui:
 - O `README.md`, em "Pendências de conteúdo", ainda diz que a logo é provisória. A logo oficial já foi aplicada; falta só o monograma "AP", se for desejado.
-- O README, em "Manutenção", cita `migrations/0002_*.sql` como exemplo de migração nova. A próxima é a `0004_*.sql`.
+- A próxima migração nova é a `0005_*.sql`.
+- No banco **local** desta máquina, a foto do serviço "Manicure" foi trocada por uma imagem de teste. Não afeta o teste nem a produção.
 - Não há testes automatizados. Vale criar ao menos testes de `shared/schedule.ts` (cálculo de horários) e do fluxo de bloqueio do login.
 
 ### 10.3 Remodelar a landing page
@@ -419,8 +459,9 @@ Itens conhecidos que podem entrar aqui:
 O que existe hoje (`src/landing/`):
 - **Seções:** topo com logo e chamada, catálogo, "Sobre mim", galeria, perguntas frequentes, mapa/endereço, contatos e rodapé com crédito NUKKI.
 - **Conteúdo fixo** em `content.ts`.
-  - **Provisório:** fotos da galeria (recortes do flyer), texto e foto do "Sobre mim", respostas das perguntas frequentes (a confirmar com a Amanda) e o link do crédito NUKKI (`#`).
-- **Conteúdo vindo do painel:** serviços, preços, horários, endereço e contatos.
+  - **Provisório:** texto e foto do "Sobre mim", respostas das perguntas frequentes (a confirmar com a Amanda) e o link do crédito NUKKI (`#`).
+  - As fotos da galeria em `content.ts` (recortes do flyer) só aparecem se a API falhar. Depois da migração 0004, a Amanda troca a galeria pelo painel.
+- **Conteúdo vindo do painel:** serviços, preços, horários, endereço, contatos e, a partir da 0004, a galeria.
 - **Fluxo de agendamento** em `BookingSheet.tsx`: abre por cima da página, com serviço → dia → horário → dados → Turnstile → confirmação.
 
 **Regras a manter na remodelação:**
@@ -431,8 +472,10 @@ O que existe hoje (`src/landing/`):
 - Imagens em **WebP** com cerca de 1200 px. Usar `loading="lazy"` abaixo da dobra.
 - Manter o **white-label**: cores e fontes nos tokens de `theme.css`, textos em `content.ts`.
 
+- A galeria usa cartões **4:5** e as fotos dos serviços **4:3**. Se a remodelação mudar essas proporções, mude também o `aspect` passado ao `PhotoCropper` (`pages/Gallery.tsx` e `pages/Services.tsx`). Fotos já enviadas foram recortadas na proporção antiga.
+
 **Material a pedir para a Amanda:**
-- fotos originais dos trabalhos;
+- fotos originais dos trabalhos (ela já pode enviar pelo painel, depois da 0004);
 - foto e texto do "Sobre mim";
 - confirmação das perguntas frequentes (pagamento, atraso, cancelamento);
 - endereço e link do Maps (ela preenche no painel).
@@ -472,6 +515,9 @@ O que existe hoje (`src/landing/`):
 | `wrangler r2 bucket create` falhou com o código 10042 | O R2 precisa ser ativado antes no painel da Cloudflare |
 | `staging:refresh` falhou com `no such table: booking_attempts` | A tabela foi removida na migração 0002; o script só limpa tabelas que existem no backup |
 | Rajada de tentativas de login em paralelo passava do limite | A tentativa é reservada antes de verificar a senha, e o excesso aplica o bloqueio (`applyLock`) |
+| No recorte, toques rápidos em "girar" giravam duas vezes | O botão de girar e o "Usar" ficam desativados enquanto a foto recarrega |
+| Esc no recorte fechava também o formulário de baixo | O recorte escuta o Esc na fase de captura e para a propagação |
+| Landing sem galeria se a tabela `gallery_photos` não existir (produção antes da 0004) | O catálogo usa `listGallery(...).catch(() => null)` e a landing volta às fotos fixas. Assim o código novo não quebra se for publicado antes da migração |
 
 ---
 
@@ -510,6 +556,14 @@ npm run db:backup
 npm run staging:refresh -- --novo
 ```
 
+- **Atenção enquanto a 0004 não estiver na produção:** o script só apaga as tabelas que existem no backup. A `gallery_photos` do teste ficaria sobrando, e o banco voltaria a dizer que só tem as migrações 0001–0003. Aí o `db:migrate:staging` tentaria criar `gallery_photos` de novo e falharia. Antes de refazer o teste nesse período, apague a tabela:
+
+  ```bash
+  npx wrangler d1 execute DB --remote --env staging --command="DROP TABLE IF EXISTS gallery_photos"
+  ```
+
+  Depois rode o `staging:refresh` e, em seguida, `npm run db:migrate:staging`. As fotos da galeria enviadas no teste se perdem, o que não tem problema.
+
 - O teste fica **sem senha**. Para entrar, gere o link da NUKKI:
 
 ```bash
@@ -518,7 +572,7 @@ npm run setup-link -- --staging https://ap-nails-staging.nukkitech.workers.dev
 
 **3. Desenvolver e testar localmente** (`npm run dev`). Depois rode `npx tsc -b`.
 
-**4. Se houver migração nova** (`migrations/0004_*.sql`), aplique primeiro no teste:
+**4. Se houver migração nova** (a próxima é `migrations/0005_*.sql`), aplique primeiro no teste:
 
 ```bash
 npm run db:migrate:staging
@@ -578,7 +632,85 @@ npx wrangler tail ap-nails
   npx wrangler r2 object put "ap-nails-photos/services/<arquivo>" --file=<caminho> --remote
   ```
 
+  O backup copia hoje só as fotos dos **serviços**. Depois da 0004, as fotos da galeria (`gallery/…`) também ficam no R2: ajuste o `scripts/backup.mjs` para copiá-las antes da primeira publicação da 0004 na produção.
+
 ### Cuidados com os backups
 
 - A pasta `backups/` tem **dados pessoais das clientes** e o hash da senha da Amanda. Ela está no `.gitignore`: **nunca** versionar, enviar por e-mail ou colocar em nuvem pública.
 - Apagar backups antigos de vez em quando (LGPD: guardar só o necessário).
+
+---
+
+## 14. Mudanças de 16/11/2026: recorte, galeria e valor final
+
+Pedidos da Amanda depois do primeiro uso real. Commit `a9d6ce0` na branch `feat/fotos-galeria-valor`. **Estão só no ambiente de teste.**
+
+### O que mudou
+
+**1. Recorte manual das fotos** (`src/admin/PhotoCropper.tsx`, `src/lib/image.ts`)
+- Antes, o sistema recortava sozinho. Agora, ao escolher a foto, abre uma tela cheia de recorte:
+  - arrastar com um dedo para posicionar;
+  - pinça com dois dedos, barra ou roda do mouse para aproximar (até 4×);
+  - botão para girar 90°.
+- A moldura tem a proporção em que a foto aparece no site: **4:3** nos serviços e **4:5** na galeria.
+- A foto é lida já na orientação certa (EXIF), reduzida para no máximo 2400 px para não pesar no celular e salva em **WebP**, com até 1200 px de largura. Se o navegador não gerar WebP, sai em JPEG.
+- O servidor (`worker/photos.ts`) confere o tipo real do arquivo e aceita no máximo 3 MB.
+
+**2. Galeria do site editável** (`src/admin/pages/Gallery.tsx`, `worker/routes/gallery.ts`)
+- Novo item em *Mais → Galeria do site*.
+- Adicionar foto, sempre com recorte. A nova entra em **primeiro** lugar. Máximo de 24 fotos.
+- Tocar numa foto abre a edição: trocar a foto (com recorte), mudar a descrição ou remover do site.
+- Setas ← → mudam a ordem.
+- A migração 0004 cadastra as 4 fotos que já estavam no site (`public/gallery/trabalho-N.webp`), então nada muda para as clientes até a Amanda mexer.
+- Trocar ou remover uma foto enviada apaga o arquivo antigo do R2. As fotos fixas de `public/gallery/` não são apagadas.
+- Sem nenhuma foto, a seção "Alguns trabalhos" some da landing.
+
+**3. Valor final do atendimento** (`src/admin/AppointmentSheet.tsx`, `worker/routes/appointments.ts`)
+- Na hora de concluir, "Alterar valor" abre um campo para digitar o valor cobrado.
+- O painel mostra a diferença ("+ R$ 15,00 de acréscimo" ou "− R$ 5,00 de desconto") e tem o atalho "Voltar ao valor agendado".
+- O valor cobrado vai para `price_cents`, que o financeiro usa. O valor original fica em `list_price_cents`, só quando for diferente.
+- No detalhe do atendimento concluído aparece o valor ajustado. O botão "Alterar valor ou pagamento" permite corrigir depois.
+- Quem não mexe no valor continua igual a antes.
+
+### Migração 0004 (`migrations/0004_galeria_valor_final.sql`)
+
+Só acrescenta; não altera nem apaga nada:
+- cria a tabela `gallery_photos` e insere as 4 fotos atuais;
+- adiciona a coluna `appointments.list_price_cents` (vazia em todos os agendamentos existentes).
+
+O código novo também funciona **antes** da migração: se a tabela não existir, a landing mostra as fotos fixas. Mesmo assim, a ordem certa é migrar e depois publicar.
+
+### Testes já feitos
+
+- **Local:**
+  - recorte (arrastar, aproximar, girar);
+  - foto de serviço salva em 1000×750 e foto da galeria em 720×900, ambas WebP;
+  - galeria: adicionar, reordenar, trocar, descrever e remover;
+  - valor: acréscimo (R$ 35 → R$ 50, com registro "R$ 35,00 → R$ 50,00 · pix"), desconto (R$ 35 → R$ 30), volta ao original (o `list_price_cents` fica vazio de novo), valor negativo recusado (erro 400) e conclusão sem mexer no valor mantém o preço.
+- **Teste (staging):** migração 0004 aplicada; o catálogo traz os 6 serviços e as 4 fotos da galeria; `/admin/galeria` abre.
+- **Produção:** conferida depois dos testes, sem nenhuma mudança (11 clientes, 16 agendamentos, senha da Amanda presente, migrações 0001–0003).
+
+### Roteiro para aprovar no celular (no ambiente de teste)
+
+1. Entrar no painel do teste. Se pedir senha, gere o link: `npm run setup-link -- --staging https://ap-nails-staging.nukkitech.workers.dev`.
+2. **Serviços:** editar um serviço, trocar a foto, testar arrastar, pinça e girar, salvar e conferir a foto na landing do teste.
+3. **Galeria:** adicionar uma foto da galeria do celular, mudar a ordem, trocar uma das fotos antigas e remover uma. Conferir "Alguns trabalhos" na landing.
+4. **Valor final:** concluir um atendimento com valor maior, outro com desconto, e conferir o Financeiro e o Registro de atividades.
+5. Conferir que os agendamentos e clientes antigos aparecem como antes.
+
+### Para publicar na produção (depois da aprovação)
+
+```bash
+npm run db:migrate:remote
+```
+
+```bash
+npm run deploy
+```
+
+Os dois fazem backup antes. Depois:
+- abrir o site e o painel;
+- conferir a galeria e os agendamentos;
+- acompanhar `npx wrangler tail ap-nails` por alguns minutos.
+
+**Antes de publicar:** incluir as fotos `gallery/…` no `scripts/backup.mjs` (hoje ele só copia as fotos dos serviços).

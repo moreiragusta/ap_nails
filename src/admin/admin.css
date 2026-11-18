@@ -3,7 +3,7 @@
    Serifada (Cormorant) só em nomes e títulos.
    Números, horários e valores em Jost com algarismos alinhados.
    ============================================================ */
-.admin, .sheet, .dialog, .toasts {
+.admin, .sheet, .dialog, .toasts, .cropper {
   --ivory: #faf6f2;
   --paper: #ffffff;
   --ink: #2e1f1c;
@@ -507,15 +507,20 @@ body.no-scroll { overflow: hidden; }
 
 /* ------------------------------------------------------------------ recorte de foto */
 .cropper {
-  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+  /* Acima de tudo, inclusive da faixa "Ambiente de TESTE" (z-index 10000). */
+  position: fixed; inset: 0; z-index: 10001; display: flex; flex-direction: column;
   background: #1a1110; color: #fff; font-family: var(--sans);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
-.cropper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px; }
+.cropper-head { display: flex; align-items: center; justify-content: center; padding: 14px 16px 10px; }
 .cropper-head h2 { margin: 0; font: 500 16px var(--sans); letter-spacing: .01em; }
-.cropper-text-btn { background: none; border: 0; color: #e9d6cf; font: 500 16px var(--sans); padding: 10px 12px; min-height: 44px; cursor: pointer; }
-.cropper-text-btn.strong { color: var(--gold); font-weight: 600; }
-.cropper-text-btn:disabled { opacity: .45; }
+.cropper-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 14px; }
+.cropper-btn {
+  min-height: 50px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25); cursor: pointer;
+  background: rgba(255,255,255,.08); color: #f3e4de; font: 500 16px var(--sans);
+}
+.cropper-btn.primary { background: var(--gold); border-color: transparent; color: #2a1a17; font-weight: 600; }
+.cropper-btn:disabled { opacity: .45; }
 .cropper-stage { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
 .cropper-stage:active { cursor: grabbing; }
 .cropper-stage img { position: absolute; max-width: none; pointer-events: none; }

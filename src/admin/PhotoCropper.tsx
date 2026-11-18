@@ -164,11 +164,7 @@ export default function PhotoCropper({ file, aspect, title, hint, onDone, onCanc
   return createPortal(
     <div className="cropper" role="dialog" aria-modal="true" aria-label={title}>
       <header className="cropper-head">
-        <button type="button" className="cropper-text-btn" onClick={onCancel}>Cancelar</button>
         <h2>{title}</h2>
-        <button type="button" className="cropper-text-btn strong" disabled={!source || busy || loading} onClick={done}>
-          {busy ? 'Salvando…' : 'Usar'}
-        </button>
       </header>
 
       <div
@@ -202,6 +198,13 @@ export default function PhotoCropper({ file, aspect, title, hint, onDone, onCanc
             <span className="sr-only">Zoom</span>
             <input type="range" min={1} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
           </label>
+        </div>
+        {/* Ações embaixo: ao alcance do polegar e longe da barra de status do celular. */}
+        <div className="cropper-actions">
+          <button type="button" className="cropper-btn" onClick={onCancel}>Cancelar</button>
+          <button type="button" className="cropper-btn primary" disabled={!source || busy || loading} onClick={done}>
+            {busy ? 'Salvando…' : 'Usar foto'}
+          </button>
         </div>
       </footer>
     </div>,
