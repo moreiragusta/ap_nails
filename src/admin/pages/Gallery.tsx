@@ -4,7 +4,8 @@ import type { GalleryPhoto } from '../../../shared/types';
 import { api, errorMessage } from '../../lib/api';
 import { photoName } from '../../lib/image';
 import PhotoCropper from '../PhotoCropper';
-import { confirmDialog, Empty, Icon, Loading, PageHead, Sheet, toast } from '../ui';
+import { confirmDialog, Empty, Icon, Loading, PageHead, Sheet, SortBar, toast } from '../ui';
+import { useSortable } from '../useSortable';
 
 /** Proporção das fotos na galeria da landing (cartões 4:5). */
 const ASPECT = 4 / 5;
@@ -40,19 +41,45 @@ export default function Gallery() {
     }
   }
 
-  async function move(index: number, dir: -1 | 1) {
-    if (!photos) return;
-    const j = index + dir;
-    if (j < 0 || j >= photos.length) return;
-    const next = [...photos];
-    [next[index], next[j]] = [next[j], next[index]];
-    setPhotos(next);
+  // Modo "Organizar": arrasta pela alça e salva tudo de uma vez em "Concluir".
+  const [order, setOrder] = useState<GalleryPhoto[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const sortable = useSortable(order ?? [], setOrder);
+
+  async function finishOrder() {
+    if (!order || !photos) return;
+    if (!order.some((p, i) => p.id !== photos[i]?.id)) { setOrder(null); return; }
+    setSaving(true);
     try {
-      setPhotos(await api<GalleryPhoto[]>('/api/admin/gallery/reorder', { body: { ids: next.map((p) => p.id) } }));
-    } catch (e) {
-      toast(errorMessage(e), 'error');
-      load();
-    }
+      setPhotos(await api<GalleryPhoto[]>('/api/admin/gallery/reorder', { body: { ids: order.map((p) => p.id) } }));
+      toast('Nova ordem salva');
+      setOrder(null);
+    } catch (e) { toast(errorMessage(e), 'error'); }
+    finally { setSaving(false); }
+  }
+
+  if (order) {
+    return (
+      <div className="page">
+        <PageHead title="Organizar galeria" />
+        <SortBar text="Arraste cada foto pela alça. A primeira é a que a cliente vê primeiro no site."
+          saving={saving} onCancel={() => setOrder(null)} onDone={finishOrder} />
+        <div className="gal-grid" ref={sortable.containerRef}>
+          {order.map((p, i) => {
+            const it = sortable.itemProps(p.id);
+            return (
+              <figure key={p.id} data-sort-id={it['data-sort-id']} className={`gal-tile ${it.className}`}>
+                <div className="gal-img">
+                  <img src={p.src} alt={p.alt} draggable={false} />
+                  <span className="gal-pos">{i + 1}</span>
+                  <button type="button" className="sort-handle gal-handle" {...sortable.handleProps(p.id, `foto ${i + 1}`)}><Icon name="grip" size={22} /></button>
+                </div>
+              </figure>
+            );
+          })}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -65,7 +92,12 @@ export default function Gallery() {
       </button>
       <input ref={fileRef} type="file" accept="image/*" hidden
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAdding(f); }} />
-      <p className="hint" style={{ marginTop: 14 }}>Aparecem em “Alguns trabalhos”, nesta ordem. A primeira é a que a cliente vê primeiro. Toque numa foto para trocar ou remover.</p>
+      <div className="order-hint">
+        <p className="hint">Aparecem em “Alguns trabalhos”, nesta ordem. Toque numa foto para trocar ou remover.</p>
+        {photos && photos.length > 1 && (
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setOrder(photos)}><Icon name="sort" size={17} /> Organizar</button>
+        )}
+      </div>
 
       {!photos ? <Loading /> : photos.length === 0 ? (
         <Empty icon="image" title="Nenhuma foto na galeria" text="Sem fotos, a seção “Alguns trabalhos” não aparece no site." />
@@ -77,11 +109,6 @@ export default function Gallery() {
                 <img src={p.src} alt={p.alt} loading="lazy" />
                 <span className="gal-pos">{i + 1}</span>
               </button>
-              <figcaption className="gal-tools">
-                <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Mover para antes"><Icon name="left" size={18} /></button>
-                <button type="button" className="icon-btn" onClick={() => setEditing(p)} aria-label="Editar"><Icon name="edit" size={17} /></button>
-                <button type="button" className="icon-btn" disabled={i === photos.length - 1} onClick={() => move(i, 1)} aria-label="Mover para depois"><Icon name="right" size={18} /></button>
-              </figcaption>
             </figure>
           ))}
         </div>

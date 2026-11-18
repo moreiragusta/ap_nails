@@ -6,7 +6,8 @@ import { api, errorMessage } from '../../lib/api';
 import { photoName } from '../../lib/image';
 import PhotoCropper from '../PhotoCropper';
 import { useAdmin } from '../context';
-import { centsToInput, confirmDialog, Empty, Icon, Money, PageHead, parseMoney, Sheet, toast } from '../ui';
+import { centsToInput, confirmDialog, Empty, Icon, Money, PageHead, parseMoney, Sheet, SortBar, toast } from '../ui';
+import { useSortable } from '../useSortable';
 
 export default function Services() {
   const { services, reloadServices } = useAdmin();
@@ -23,13 +24,49 @@ export default function Services() {
     } catch (e) { toast(errorMessage(e), 'error'); }
   }
 
-  async function move(index: number, dir: -1 | 1) {
-    const ids = services.map((s) => s.id);
-    const j = index + dir;
-    if (j < 0 || j >= ids.length) return;
-    [ids[index], ids[j]] = [ids[j], ids[index]];
-    await api('/api/admin/services/reorder', { body: { ids } });
-    await reloadServices();
+  // Modo "Organizar": arrasta pela alça e salva tudo de uma vez em "Concluir".
+  const [order, setOrder] = useState<Service[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const sortable = useSortable(order ?? [], setOrder);
+
+  async function finishOrder() {
+    if (!order) return;
+    const changed = order.some((s, i) => s.id !== services[i]?.id);
+    if (!changed) { setOrder(null); return; }
+    setSaving(true);
+    try {
+      await api('/api/admin/services/reorder', { body: { ids: order.map((s) => s.id) } });
+      await reloadServices();
+      toast('Nova ordem salva');
+      setOrder(null);
+    } catch (e) { toast(errorMessage(e), 'error'); }
+    finally { setSaving(false); }
+  }
+
+  if (order) {
+    return (
+      <div className="page">
+        <PageHead title="Organizar serviços" />
+        <SortBar text="Arraste pela alça para mudar a ordem. O primeiro é o que a cliente vê primeiro no site."
+          saving={saving} onCancel={() => setOrder(null)} onDone={finishOrder} />
+        <div className="rows sort-list" ref={sortable.containerRef}>
+          {order.map((s, i) => {
+            const it = sortable.itemProps(s.id);
+            return (
+              <div key={s.id} data-sort-id={it['data-sort-id']} className={`sort-row ${it.className}${s.active ? '' : ' is-off'}`}>
+                <span className="sort-pos">{i + 1}</span>
+                {s.photo_url ? <img className="thumb" src={s.photo_url} alt="" /> : <span className="thumb" />}
+                <span className="grow">
+                  <span className="row-title">{s.name}{s.is_combo && <span className="combo-tag">Combo</span>}</span>
+                  {!s.active && <small>Oculto no site</small>}
+                </span>
+                <button type="button" className="sort-handle" {...sortable.handleProps(s.id, s.name)}><Icon name="grip" size={22} /></button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -39,13 +76,18 @@ export default function Services() {
         <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}><Icon name="plus" size={20} /> Serviço</button>
         <button type="button" className="btn btn-soft" onClick={() => setEditing('new-combo')}><Icon name="plus" size={20} /> Combo</button>
       </div>
-      <p className="hint" style={{ marginTop: 14 }}>Aparecem no site nesta ordem. Use as setas para reorganizar.</p>
+      <div className="order-hint">
+        <p className="hint">Aparecem no site nesta ordem.</p>
+        {services.length > 1 && (
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setOrder(services)}><Icon name="sort" size={17} /> Organizar</button>
+        )}
+      </div>
 
       {services.length === 0 ? (
         <Empty icon="scissors" title="Nenhum serviço ainda" text="Cadastre com foto, preço e duração. Eles aparecem na sua página de agendamento." />
       ) : (
         <div className="rows">
-          {services.map((s, i) => (
+          {services.map((s) => (
             <div key={s.id} className={`svc-row${s.active ? '' : ' is-off'}`}>
               <button type="button" className="row-item" style={{ padding: 0 }} onClick={() => setEditing(s)}>
                 {s.photo_url ? <img className="thumb" src={s.photo_url} alt="" /> : <span className="thumb" />}
@@ -61,10 +103,6 @@ export default function Services() {
                   <input type="checkbox" checked={s.active} onChange={() => toggle(s)} />
                   <span />
                 </label>
-                <div className="order-btns">
-                  <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} disabled={i === 0} onClick={() => move(i, -1)} aria-label="Subir"><Icon name="up" size={18} /></button>
-                  <button type="button" className="icon-btn" style={{ width: 34, height: 34 }} disabled={i === services.length - 1} onClick={() => move(i, 1)} aria-label="Descer"><Icon name="down" size={18} /></button>
-                </div>
               </div>
             </div>
           ))}

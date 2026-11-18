@@ -40,6 +40,8 @@ const paths: Record<string, ReactNode> = {
   external: <><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
   rotate: <><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4.5h-4.5" /></>,
   image: <><rect x="3" y="4.5" width="18" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5.5-5L6 19.5" /></>,
+  grip: <><circle cx="9" cy="6" r="1.3" /><circle cx="15" cy="6" r="1.3" /><circle cx="9" cy="12" r="1.3" /><circle cx="15" cy="12" r="1.3" /><circle cx="9" cy="18" r="1.3" /><circle cx="15" cy="18" r="1.3" /></>,
+  sort: <><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5" /><path d="M17 20V4M13.5 7.5 17 4l3.5 3.5" /></>,
   scissors: <><circle cx="6" cy="7" r="2.5" /><circle cx="6" cy="17" r="2.5" /><path d="M8 8.5L20 18M8 15.5L20 6" /></>,
 };
 
@@ -209,6 +211,19 @@ export function PageHead({ eyebrow, title, onBack, backLabel = 'Voltar', right }
 
 export function SecHead({ title, action }: { title: string; action?: ReactNode }) {
   return <div className="sec-head"><h3>{title}</h3>{action}</div>;
+}
+
+/** Barra fixa do modo "Organizar": instrução + Cancelar / Concluir. */
+export function SortBar({ text, saving, onCancel, onDone }: { text: string; saving: boolean; onCancel: () => void; onDone: () => void }) {
+  return (
+    <div className="sort-bar">
+      <p><Icon name="grip" size={16} /> {text}</p>
+      <div className="two-cols">
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>Cancelar</button>
+        <button type="button" className="btn btn-primary" onClick={onDone} disabled={saving}>{saving ? 'Salvando…' : 'Concluir'}</button>
+      </div>
+    </div>
+  );
 }
 
 export function Empty({ icon = 'sparkle', title, text, action }: { icon?: Parameters<typeof Icon>[0]['name']; title: string; text?: string; action?: ReactNode }) {
