@@ -82,9 +82,12 @@ export default function Landing() {
   const singles = services.filter((s) => !s.is_combo);
   const combos = services.filter((s) => s.is_combo);
   const book = (service: Service | null = null) => setBooking({ service });
+  // Individuais ou combos na seção de serviços (sem combos, mostra só os individuais).
+  const [svcTab, setSvcTab] = useState<'single' | 'combo'>('single');
+  const showing = !singles.length ? 'combo' : !combos.length ? 'single' : svcTab;
   const showFab = pastHero && !footerInView && !booking;
 
-  useReveal([catalog, gallery.length]);
+  useReveal([catalog, gallery.length, showing]);
 
   return (
     <div className="landing">
@@ -120,9 +123,20 @@ export default function Landing() {
           <p className="muted center">Em breve os serviços estarão disponíveis aqui. Enquanto isso, <a href={waLink(whatsapp)}>me chame no WhatsApp</a>.</p>
         )}
 
-        {singles.length > 0 && (
-          <div className="svc-block">
-            {combos.length > 0 && <h3 className="svc-block-title" data-reveal>Individuais</h3>}
+        {/* Com os dois tipos, um seletor mostra uma lista de cada vez. */}
+        {singles.length > 0 && combos.length > 0 && (
+          <div className="svc-switch" role="tablist" aria-label="Tipo de serviço" data-reveal>
+            <button type="button" role="tab" aria-selected={showing === 'single'} className={showing === 'single' ? 'is-active' : ''} onClick={() => setSvcTab('single')}>
+              Individuais
+            </button>
+            <button type="button" role="tab" aria-selected={showing === 'combo'} className={showing === 'combo' ? 'is-active' : ''} onClick={() => setSvcTab('combo')}>
+              <Sparkle size={11} /> Combos
+            </button>
+          </div>
+        )}
+
+        {showing === 'single' && singles.length > 0 && (
+          <div className="svc-block" role="tabpanel">
             <div className="svc-list">
               {singles.map((s, i) => (
                 <article key={s.id} className="svc-item" data-reveal style={{ '--d': `${Math.min(i, 5) * 70}ms` } as React.CSSProperties}>
@@ -146,9 +160,8 @@ export default function Landing() {
           </div>
         )}
 
-        {combos.length > 0 && (
-          <div className="svc-block">
-            <h3 className="svc-block-title" data-reveal>Combos</h3>
+        {showing === 'combo' && combos.length > 0 && (
+          <div className="svc-block" role="tabpanel">
             <p className="svc-block-sub" data-reveal>Vai fazer mais de um? Escolha um combo: tudo num horário só.</p>
             <div className="combo-grid">
               {combos.map((s, i) => {

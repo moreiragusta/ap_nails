@@ -105,7 +105,22 @@
   font-family: var(--font-title); font-weight: 500; font-size: 15px; letter-spacing: .28em; text-transform: uppercase; color: var(--gold-600);
 }
 .svc-block-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-400), transparent); }
-.svc-block-sub { margin: -6px 0 16px; font-size: 17px; font-style: italic; color: var(--rose-700); }
+.svc-block-sub { margin: -6px 0 16px; font-size: 17px; font-style: italic; color: var(--rose-700); text-align: center; }
+
+/* Seletor Individuais | Combos */
+.svc-switch {
+  display: flex; gap: 4px; width: min(100%, 360px); margin: 0 auto 22px; padding: 4px;
+  border-radius: 999px; background: var(--rose-100); border: 1px solid var(--rose-200);
+}
+.svc-switch button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font-family: var(--font-title); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--rose-700);
+  transition: background .25s ease, color .25s ease, box-shadow .25s ease;
+}
+.svc-switch button svg { color: var(--gold-500); }
+.svc-switch button.is-active { background: var(--rose-700); color: var(--gold-200); box-shadow: 0 4px 12px rgba(94, 54, 49, .25); }
+.svc-switch button.is-active svg { color: var(--gold-300); }
 
 /* Individuais: cartões em linha (foto à esquerda), vários por tela no celular. */
 .svc-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
