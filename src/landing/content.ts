@@ -3,11 +3,11 @@
  * Serviços, preços, horários, endereço, contatos e o nome da profissional vêm do painel.
  *
  * Voz: primeira pessoa (a profissional falando com a cliente), igual ao "Sobre mim".
- * O nome aparece só na logo e no "Sobre mim" — evite repetir nos outros textos.
+ * O nome aparece só na logo e uma vez no "Sobre mim" — evite repetir nos outros textos.
  */
 
 export const content = {
-  /** Nome completo usado na assinatura do "Sobre mim" e no texto alternativo da logo. */
+  /** Nome completo usado no texto alternativo da logo e da foto do "Sobre mim". */
   ownerFullName: 'Amanda Penteado',
   headline: 'Unhas bem cuidadas também são autoestima',
   intro: 'Atendimento individual e com hora marcada. Escolha o serviço, veja os horários livres e agende em menos de um minuto.',
@@ -16,7 +16,6 @@ export const content = {
   footerTagline: 'Nail design com hora marcada',
 
   about: {
-    eyebrow: 'Prazer',
     title: 'Sobre mim',
     // TODO(NUKKI): substituir pela foto e pelo texto enviados pela Amanda.
     photo: '/gallery/trabalho-2.webp',

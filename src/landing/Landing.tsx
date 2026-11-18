@@ -94,7 +94,9 @@ export default function Landing() {
         <div className="hero-sparkles" aria-hidden="true">
           {[0, 1, 2, 3, 4, 5].map((i) => <Sparkle key={i} size={[10, 7, 12, 8, 9, 6][i]} className={`hs hs-${i}`} />)}
         </div>
-        <img className="hero-logo" src={content.logo} alt={`${b?.business_name ?? 'AP Nails'} — ${content.ownerFullName}`} />
+        <div className="hero-logo-wrap">
+          <img className="hero-logo" src={content.logo} alt={`${b?.business_name ?? 'AP Nails'} — ${content.ownerFullName}`} />
+        </div>
         <p className="hero-headline">{content.headline}</p>
         <Divider icon="heart" />
         <button type="button" className="btn btn-gold btn-shine hero-cta" onClick={() => book()}>
@@ -106,7 +108,6 @@ export default function Landing() {
       {/* ------------------------------------------------ serviços */}
       <section id="servicos" className="section section-cream has-wave">
         <WaveEdge fill={BG.cream} />
-        <p className="eyebrow">Para você</p>
         <h2 className="section-title">Serviços</h2>
         <Divider />
         {!catalog && !failed && <p className="muted center">Carregando serviços…</p>}
@@ -188,7 +189,6 @@ export default function Landing() {
       {gallery.length > 0 && (
         <section className="section section-rose has-wave">
           <WaveEdge fill={BG.rose} />
-          <p className="eyebrow light">Alguns trabalhos</p>
           <h2 className="section-title light">Galeria</h2>
           <Divider />
           <div data-reveal>
@@ -203,11 +203,9 @@ export default function Landing() {
         <div className="about">
           <div className="about-photo" data-reveal><img src={content.about.photo} alt={content.ownerFullName} loading="lazy" /></div>
           <div className="about-text" data-reveal>
-            <p className="eyebrow">{content.about.eyebrow}</p>
             <h2 className="section-title">{content.about.title}</h2>
             <Divider />
             {content.about.paragraphs.map((p) => <p key={p}>{p.replace('{nome}', ownerFirst)}</p>)}
-            <p className="signature">{content.ownerFullName}</p>
           </div>
         </div>
       </section>
@@ -216,7 +214,6 @@ export default function Landing() {
       {b?.address && (
         <section className="section section-blush has-wave">
           <WaveEdge fill={BG.blush} />
-          <p className="eyebrow">Onde estou</p>
           <h2 className="section-title">Localização</h2>
           <Divider />
           <p className="address" data-reveal><PinIcon size={18} /> {b.address}</p>
@@ -237,7 +234,6 @@ export default function Landing() {
       {/* ------------------------------------------------ perguntas frequentes */}
       <section className="section section-cream has-wave">
         <WaveEdge fill={BG.cream} />
-        <p className="eyebrow">Dúvidas</p>
         <h2 className="section-title">Perguntas frequentes</h2>
         <Divider />
         <div className="faq">
