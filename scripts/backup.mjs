@@ -1,11 +1,11 @@
-// Backup completo da PRODUÇÃO: banco (D1), fotos dos serviços (R2) e marcador do Time Travel.
+// Backup completo da PRODUÇÃO: banco (D1), fotos dos serviços e da galeria (R2) e marcador do Time Travel.
 // Roda sozinho antes de `npm run deploy` e `npm run db:migrate:remote`.
 //
 // Uso:  npm run db:backup
 //
 // Gera backups/AAAA-MM-DD_HHMM/ com:
 //   banco.sql         export completo do D1 (esquema + dados)
-//   photos/           fotos dos serviços
+//   photos/           fotos dos serviços e da galeria
 //   time-travel.json  marcador para restaurar o banco a este instante (wrangler d1 time-travel restore)
 //   resumo.txt        quantidade de registros por tabela
 //
@@ -51,15 +51,19 @@ if (!existsSync(join(dir, 'banco.sql')) || statSync(join(dir, 'banco.sql')).size
   process.exit(1);
 }
 
-// 3. Fotos dos serviços
-const keys = query('SELECT photo_key FROM services WHERE photo_key IS NOT NULL').map((r) => r.photo_key);
+// 3. Fotos dos serviços e da galeria do site (a galeria existe a partir da migração 0004)
+const hasGallery = query("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'gallery_photos'")[0].n > 0;
+const keys = query(
+  'SELECT photo_key FROM services WHERE photo_key IS NOT NULL'
+  + (hasGallery ? ' UNION SELECT photo_key FROM gallery_photos WHERE photo_key IS NOT NULL' : ''),
+).map((r) => r.photo_key);
 for (const k of keys) {
   run(['r2', 'object', 'get', `"${BUCKET}/${k}"`, '--remote', `--file="${join(dir, 'photos', k.replace(/\//g, '_'))}"`], { capture: true });
 }
 writeFileSync(join(dir, 'photo_keys.txt'), keys.join('\n') + '\n');
 
 // 4. Resumo
-const tables = ['services', 'combo_items', 'clients', 'appointments', 'expenses', 'weekly_hours', 'date_exceptions', 'settings', 'push_subscriptions', 'security_events'];
+const tables = ['services', 'combo_items', 'clients', 'appointments', 'expenses', 'weekly_hours', 'date_exceptions', 'settings', 'push_subscriptions', 'security_events', ...(hasGallery ? ['gallery_photos'] : [])];
 const [counts] = query(`SELECT ${tables.map((t) => `(SELECT count(*) FROM ${t}) AS ${t}`).join(', ')}`);
 const resumo = [`Backup ${stamp}`, `Fotos: ${keys.length}`, ...tables.map((t) => `${t}: ${counts[t]}`)].join('\n');
 writeFileSync(join(dir, 'resumo.txt'), resumo + '\n');

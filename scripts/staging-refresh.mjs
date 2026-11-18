@@ -6,6 +6,7 @@
 //
 // O que acontece no banco de teste:
 //   - todas as tabelas são apagadas e recriadas com o conteúdo do backup;
+//   - em seguida, as migrações que só o teste tem são aplicadas de novo;
 //   - clientes viram "Cliente 1", "Cliente 2"… com WhatsApp fictício; observações são apagadas;
 //   - sessões, aparelhos com notificação, registro de segurança, bloqueios e a senha da
 //     Amanda NÃO vão para o teste (a NUKKI cria uma senha própria com o link de primeiro acesso).
@@ -42,7 +43,13 @@ const dir = join('backups', dirs.at(-1));
 console.log(`\nRecriando o TESTE a partir de ${dir}\n`);
 
 const dump = readFileSync(join(dir, 'banco.sql'), 'utf8');
-const tables = [...dump.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"?(\w+)"?/g)].map((m) => m[1]);
+const dumpTables = [...dump.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"?(\w+)"?/g)].map((m) => m[1]);
+// Apaga TODAS as tabelas do teste, não só as do backup: o teste pode estar à frente da
+// produção (migração nova ainda não publicada), e tabela sobrando faria a migração falhar.
+const stagingOut = wr(['d1', 'execute', 'DB', '--remote', '--env', 'staging', '--json',
+  `--command="SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"`], true);
+const stagingTables = JSON.parse(stagingOut.slice(stagingOut.indexOf('[')))[0].results.map((r) => r.name);
+const tables = [...new Set([...dumpTables, ...stagingTables])];
 
 const sql = [
   'PRAGMA defer_foreign_keys=TRUE;',
@@ -76,6 +83,10 @@ for (const k of keys) {
   const type = k.endsWith('.png') ? 'image/png' : k.endsWith('.jpg') || k.endsWith('.jpeg') ? 'image/jpeg' : 'image/webp';
   wr(['r2', 'object', 'put', `"${STAGING_BUCKET}/${k}"`, `--file="${local}"`, '--content-type', type, '--remote'], true);
 }
+
+// O teste volta ao esquema da produção; aplica as migrações novas (que ainda só existem no teste).
+console.log('\nAplicando no teste as migrações que a produção ainda não tem…');
+wr(['d1', 'migrations', 'apply', 'DB', '--remote', '--env', 'staging']);
 
 const out = wr(['d1', 'execute', STAGING_DB_NAME, '--remote', '--json', '--command="SELECT (SELECT count(*) FROM services) AS servicos, (SELECT count(*) FROM clients) AS clientes, (SELECT count(*) FROM appointments) AS agendamentos, (SELECT count(*) FROM settings WHERE key = \'_password_hash\') AS senha"'], true);
 const [c] = JSON.parse(out.slice(out.indexOf('[')))[0].results;
