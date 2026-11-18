@@ -740,3 +740,12 @@ Feita em etapas pequenas, a pedido do Gustavo. **Nada disso está na produção*
 
 - Migrações pendentes na produção: `0004` e `0005`, nesta ordem, com `npm run db:migrate:remote` (faz backup antes) e só depois `npm run deploy`.
 - Testar no celular, no ambiente de teste, cada etapa acima.
+
+### Landing remodelada (19/11/2026, só no teste)
+
+- **Voz em primeira pessoa** ("eu te chamo no WhatsApp"). O nome aparece só na logo e no "Sobre mim"; o primeiro nome vem do painel (`owner_name`), não está mais escrito no código do agendamento.
+- **Serviços** em dois blocos: *Individuais* (cartões em linha) e *Combos* (destaque dourado, "Economize R$ X" e preço riscado quando o combo sai mais barato que os serviços separados — `src/landing/combos.ts`).
+- **Agendar** (topo, rodapé e botão flutuante) abre a janela já na etapa **Serviço**, com abas Serviços | Combos. Pelo cartão de um serviço, começa no "Dia e horário". Se o serviço faz parte de um combo, aparece a sugestão de trocar pelo combo.
+- **Botão flutuante** dourado (contrasta no creme e no rosé), some no rodapé e com a janela aberta.
+- **Visual**: ondas entre as seções (`WaveEdge`), entrada suave ao rolar (`useReveal`, atributo `data-reveal`), estrelinhas e brilho no botão do topo, ícones SVG no lugar de ‹ › ✕ +, números em Jost. Tudo desliga com "reduzir movimento".
+- Pendente: foto e texto reais do "Sobre mim" e link do crédito da NUKKI.

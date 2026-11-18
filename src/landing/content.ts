@@ -1,21 +1,29 @@
 /*
  * Conteúdo fixo da landing — mantido pela NUKKI.
- * Serviços, preços, horários, endereço e contatos vêm do painel da Amanda.
+ * Serviços, preços, horários, endereço, contatos e o nome da profissional vêm do painel.
+ *
+ * Voz: primeira pessoa (a profissional falando com a cliente), igual ao "Sobre mim".
+ * O nome aparece só na logo e no "Sobre mim" — evite repetir nos outros textos.
  */
 
 export const content = {
+  /** Nome completo usado na assinatura do "Sobre mim" e no texto alternativo da logo. */
   ownerFullName: 'Amanda Penteado',
   headline: 'Unhas bem cuidadas também são autoestima',
   intro: 'Atendimento individual e com hora marcada. Escolha o serviço, veja os horários livres e agende em menos de um minuto.',
   logo: '/brand/logo.webp',
+  /** Frase do rodapé, abaixo do nome do estúdio. */
+  footerTagline: 'Nail design com hora marcada',
 
   about: {
+    eyebrow: 'Prazer',
     title: 'Sobre mim',
     // TODO(NUKKI): substituir pela foto e pelo texto enviados pela Amanda.
     photo: '/gallery/trabalho-2.webp',
+    /** {nome} = primeiro nome cadastrado no painel. */
     paragraphs: [
-      'Oi, eu sou a Amanda! Cuido de cada atendimento com calma e atenção, porque acredito que unhas bem feitas mudam o jeito como a gente se sente.',
-      'Trabalho com manicure, esmaltação em gel e alongamento, sempre com materiais de qualidade e todo o cuidado com a higiene. Aqui o horário é só seu.',
+      'Oi, eu sou a {nome}! Cuido de cada atendimento com calma e atenção, porque acredito que unhas bem-feitas mudam o jeito como a gente se sente.',
+      'Trabalho com manicure, esmaltação em gel e alongamento, sempre com materiais de qualidade e todo o cuidado com a higiene. Aqui, o horário é só seu.',
     ],
   },
 
@@ -31,11 +39,11 @@ export const content = {
   faq: [
     {
       q: 'Como confirmo meu horário?',
-      a: 'Depois de agendar pelo site, a Amanda te chama no WhatsApp para confirmar. É só responder a mensagem.',
+      a: 'Depois que você agenda pelo site, eu te chamo no WhatsApp para confirmar. É só responder à mensagem.',
     },
     {
       q: 'Preciso cancelar ou remarcar. Como faço?',
-      a: 'Chame a Amanda no WhatsApp com a maior antecedência possível, assim o horário fica livre para outra cliente.',
+      a: 'Me chame no WhatsApp com a maior antecedência possível. Assim o horário fica livre para outra cliente.',
     },
     {
       q: 'Quais formas de pagamento são aceitas?',
@@ -43,14 +51,15 @@ export const content = {
     },
     {
       q: 'E se eu me atrasar?',
-      a: 'Avise pelo WhatsApp. Como os horários são encaixados um após o outro, atrasos longos podem exigir remarcação.',
+      a: 'Me avise pelo WhatsApp. Como os horários são encaixados um após o outro, atrasos longos podem exigir remarcação.',
     },
     {
       q: 'Quanto tempo dura a esmaltação em gel?',
-      a: 'Em média de 2 a 3 semanas, dependendo dos cuidados e do crescimento das unhas.',
+      a: 'Em média, de 2 a 3 semanas, dependendo dos cuidados e do crescimento das unhas.',
     },
   ],
 
-  privacyNote: 'Seu nome e WhatsApp são usados apenas para combinar o seu atendimento.',
+  privacyNote: 'Seu nome e seu WhatsApp são usados apenas para combinar o seu atendimento.',
+  // TODO(NUKKI): apontar para o site da NUKKI quando estiver no ar.
   credit: { label: 'Desenvolvido por NUKKI', href: '#' },
 };

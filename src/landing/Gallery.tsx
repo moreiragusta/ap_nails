@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { WavyLine } from './Ornaments';
+import { ChevronIcon, CloseIcon, WavyLine } from './Ornaments';
 
 interface Photo { src: string; alt: string }
 
@@ -73,7 +73,7 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
   return (
     <div className="gallery">
       <WavyLine className="gallery-wave" />
-      <div className="gallery-stack" role="group" aria-roledescription="galeria" aria-label="Trabalhos da Amanda">
+      <div className="gallery-stack" role="group" aria-roledescription="galeria" aria-label="Trabalhos">
         {[...visible].reverse().map((idx) => {
           const depth = visible.indexOf(idx);
           const isTop = depth === 0;
@@ -96,22 +96,22 @@ export default function Gallery({ photos }: { photos: Photo[] }) {
         })}
       </div>
       <div className="gallery-controls">
-        <button type="button" className="gallery-arrow" onClick={() => next(-1)} aria-label="Foto anterior">‹</button>
+        <button type="button" className="gallery-arrow" onClick={() => next(-1)} aria-label="Foto anterior"><ChevronIcon dir="left" /></button>
         <span className="gallery-count" aria-live="polite">{order[0] + 1} / {n}</span>
-        <button type="button" className="gallery-arrow" onClick={() => next(1)} aria-label="Próxima foto">›</button>
+        <button type="button" className="gallery-arrow" onClick={() => next(1)} aria-label="Próxima foto"><ChevronIcon /></button>
       </div>
       <p className="gallery-hint">Arraste para o lado · toque para ampliar</p>
 
       {lightbox !== null && (
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={photos[lightbox].alt} onClick={() => setLightbox(null)}>
           <img src={photos[lightbox].src} alt={photos[lightbox].alt} onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="lightbox-close" aria-label="Fechar">✕</button>
+          <button type="button" className="lightbox-close" aria-label="Fechar"><CloseIcon size={22} /></button>
           {n > 1 && (
             <>
               <button type="button" className="lightbox-nav prev" aria-label="Anterior"
-                onClick={(e) => { e.stopPropagation(); setLightbox((lightbox - 1 + n) % n); }}>‹</button>
+                onClick={(e) => { e.stopPropagation(); setLightbox((lightbox - 1 + n) % n); }}><ChevronIcon dir="left" size={28} /></button>
               <button type="button" className="lightbox-nav next" aria-label="Próxima"
-                onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % n); }}>›</button>
+                onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % n); }}><ChevronIcon size={28} /></button>
             </>
           )}
         </div>

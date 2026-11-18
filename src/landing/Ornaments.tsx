@@ -79,6 +79,54 @@ export function PinIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/* Ícones de interface no mesmo traço fino dos ornamentos (antes eram caracteres ‹ › ✕ +). */
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export function ChevronIcon({ dir = 'right', size = 22 }: { dir?: 'left' | 'right'; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...line}>
+      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...line}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...line}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...line}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+/**
+ * Borda em onda no topo de uma seção, na cor da própria seção,
+ * desenhada por cima do fim da seção anterior (transição suave entre as cores).
+ */
+export function WaveEdge({ fill }: { fill: string }) {
+  return (
+    <svg className="wave-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 60 V34 C 160 6, 330 6, 520 26 S 880 56, 1050 30 S 1160 14, 1200 20 V60 Z" fill={fill} />
+    </svg>
+  );
+}
+
 export function ClockIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">

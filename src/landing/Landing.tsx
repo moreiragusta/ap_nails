@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import { fmtDuration, fmtMoney, fmtPhone } from '../../shared/format';
+import { useEffect, useRef, useState } from 'react';
+import { firstName, fmtDuration, fmtMoney, fmtPhone } from '../../shared/format';
 import type { Service, WeeklyHour } from '../../shared/types';
 import { api } from '../lib/api';
 import { waLink } from '../lib/phone';
 import BookingSheet from './BookingSheet';
+import { comboSavings } from './combos';
 import { content } from './content';
 import Gallery from './Gallery';
-import { ClockIcon, Divider, InstagramIcon, PinIcon, Sparkle, WhatsAppIcon } from './Ornaments';
+import { CalendarIcon, ClockIcon, Divider, InstagramIcon, PinIcon, PlusIcon, Sparkle, WaveEdge, WhatsAppIcon } from './Ornaments';
+import { useReveal } from './useReveal';
 import './landing.css';
 
 interface Catalog {
@@ -40,103 +42,185 @@ function groupHours(weekly: WeeklyHour[]) {
   }));
 }
 
+/** Cores do fundo de cada seção (as ondas do topo usam a mesma cor). */
+const BG = { cream: '#fbf6f3', blush: '#f5e8e3', rose: '#9e6258' };
+
 export default function Landing() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<Service | null>(null);
-  const [showFab, setShowFab] = useState(false);
+  /** Agendamento aberto: com um serviço já escolhido ou começando pela escolha (null). */
+  const [booking, setBooking] = useState<{ service: Service | null } | null>(null);
+  const [pastHero, setPastHero] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
+  const footerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     api<Catalog>('/api/public/catalog').then(setCatalog).catch(() => setFailed(true));
-    const onScroll = () => setShowFab(window.scrollY > window.innerHeight * 0.7);
+    const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.7);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // O botão flutuante sai de cena no rodapé (que tem o próprio botão de agendar).
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => setFooterInView(e.isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const b = catalog?.business;
   const whatsapp = b?.whatsapp || '5518988095805';
+  const ownerFirst = firstName(b?.owner_name || content.ownerFullName);
   const hours = catalog ? groupHours(catalog.weekly) : [];
   const mapsQuery = b?.address ? encodeURIComponent(b.address) : '';
   // Galeria do painel; se a API falhar (ou ainda não tiver galeria), as fotos fixas do site.
   const gallery = catalog?.gallery ?? (catalog || failed ? content.gallery : []);
+  const services = catalog?.services ?? [];
+  const singles = services.filter((s) => !s.is_combo);
+  const combos = services.filter((s) => s.is_combo);
+  const book = (service: Service | null = null) => setBooking({ service });
+  const showFab = pastHero && !footerInView && !booking;
+
+  useReveal([catalog, gallery.length]);
 
   return (
     <div className="landing">
       {/* ------------------------------------------------ abertura */}
       <header className="hero">
         <div className="hero-glow" aria-hidden="true" />
+        <div className="hero-sparkles" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => <Sparkle key={i} size={[10, 7, 12, 8, 9, 6][i]} className={`hs hs-${i}`} />)}
+        </div>
         <img className="hero-logo" src={content.logo} alt={`${b?.business_name ?? 'AP Nails'} — ${content.ownerFullName}`} />
         <p className="hero-headline">{content.headline}</p>
         <Divider icon="heart" />
-        <a href="#servicos" className="btn btn-gold hero-cta">Agendar meu horário</a>
+        <button type="button" className="btn btn-gold btn-shine hero-cta" onClick={() => book()}>
+          <CalendarIcon size={18} /> Agendar meu horário
+        </button>
         <p className="hero-sub">{content.intro}</p>
       </header>
 
       {/* ------------------------------------------------ serviços */}
-      <section id="servicos" className="section section-cream">
-        <p className="eyebrow">Escolha o seu</p>
+      <section id="servicos" className="section section-cream has-wave">
+        <WaveEdge fill={BG.cream} />
+        <p className="eyebrow">Para você</p>
         <h2 className="section-title">Serviços</h2>
         <Divider />
         {!catalog && !failed && <p className="muted center">Carregando serviços…</p>}
         {failed && (
           <p className="muted center">
-            Não foi possível carregar os serviços agora. <a href={waLink(whatsapp)}>Fale com a Amanda no WhatsApp</a>.
+            Não foi possível carregar os serviços agora. <a href={waLink(whatsapp)}>Fale comigo no WhatsApp</a>.
           </p>
         )}
-        {catalog && !catalog.services.length && (
-          <p className="muted center">Em breve os serviços estarão disponíveis aqui. Enquanto isso, <a href={waLink(whatsapp)}>chame no WhatsApp</a>.</p>
+        {catalog && !services.length && (
+          <p className="muted center">Em breve os serviços estarão disponíveis aqui. Enquanto isso, <a href={waLink(whatsapp)}>me chame no WhatsApp</a>.</p>
         )}
-        <div className="service-grid">
-          {catalog?.services.map((s) => (
-            <article key={s.id} className="service-card">
-              <button type="button" className="service-photo" onClick={() => setSelected(s)} aria-label={`Agendar ${s.name}`}>
-                {s.photo_url && <img src={s.photo_url} alt="" loading="lazy" />}
-                {s.is_combo && <span className="badge-combo"><Sparkle size={10} /> Combo</span>}
-              </button>
-              <div className="service-info">
-                <h3>{s.name}</h3>
-                {s.is_combo && s.items.length > 0 && <p className="service-items">{s.items.map((i) => i.name).join(' + ')}</p>}
-                {s.description && <p className="service-desc">{s.description}</p>}
-                <div className="service-meta">
-                  <span className="price">{fmtMoney(s.price_cents)}</span>
-                  <span className="duration"><ClockIcon size={14} /> {fmtDuration(s.duration_min)}</span>
-                </div>
-                <button type="button" className="btn btn-primary btn-block" onClick={() => setSelected(s)}>Agendar</button>
-              </div>
-            </article>
-          ))}
-        </div>
+
+        {singles.length > 0 && (
+          <div className="svc-block">
+            {combos.length > 0 && <h3 className="svc-block-title" data-reveal>Individuais</h3>}
+            <div className="svc-list">
+              {singles.map((s, i) => (
+                <article key={s.id} className="svc-item" data-reveal style={{ '--d': `${Math.min(i, 5) * 70}ms` } as React.CSSProperties}>
+                  <button type="button" className="svc-thumb" onClick={() => book(s)} aria-label={`Agendar ${s.name}`}>
+                    {s.photo_url && <img src={s.photo_url} alt="" loading="lazy" />}
+                  </button>
+                  <div className="svc-body">
+                    <h4>{s.name}</h4>
+                    {s.description && <p className="svc-desc">{s.description}</p>}
+                    <div className="svc-meta">
+                      <span className="price">{fmtMoney(s.price_cents)}</span>
+                      <span className="duration"><ClockIcon size={14} /> {fmtDuration(s.duration_min)}</span>
+                    </div>
+                  </div>
+                  <button type="button" className="svc-go" onClick={() => book(s)} aria-label={`Agendar ${s.name}`}>
+                    Agendar
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {combos.length > 0 && (
+          <div className="svc-block">
+            <h3 className="svc-block-title" data-reveal>Combos</h3>
+            <p className="svc-block-sub" data-reveal>Vai fazer mais de um? Escolha um combo: tudo num horário só.</p>
+            <div className="combo-grid">
+              {combos.map((s, i) => {
+                const sv = comboSavings(s, services);
+                return (
+                  <article key={s.id} className="combo-card" data-reveal style={{ '--d': `${Math.min(i, 5) * 90}ms` } as React.CSSProperties}>
+                    <button type="button" className="combo-photo" onClick={() => book(s)} aria-label={`Agendar ${s.name}`}>
+                      {s.photo_url && <img src={s.photo_url} alt="" loading="lazy" />}
+                      <span className="badge-combo"><Sparkle size={10} /> Combo</span>
+                      {sv && <span className="badge-save">Economize {fmtMoney(sv.save)}</span>}
+                    </button>
+                    <div className="combo-body">
+                      <h4>{s.name}</h4>
+                      {s.items.length > 0 && (
+                        <p className="combo-items">
+                          {s.items.map((it, k) => <span key={it.id}>{k > 0 && <PlusIcon size={12} />}{it.name}</span>)}
+                        </p>
+                      )}
+                      {s.description && <p className="svc-desc">{s.description}</p>}
+                      <div className="svc-meta">
+                        <span className="price">
+                          {sv && <s className="price-old">{fmtMoney(sv.separate)}</s>}
+                          {fmtMoney(s.price_cents)}
+                        </span>
+                        <span className="duration"><ClockIcon size={14} /> {fmtDuration(s.duration_min)}</span>
+                      </div>
+                      <button type="button" className="btn btn-primary btn-block" onClick={() => book(s)}>Agendar combo</button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ------------------------------------------------ galeria */}
       {gallery.length > 0 && (
-        <section className="section section-rose">
+        <section className="section section-rose has-wave">
+          <WaveEdge fill={BG.rose} />
           <p className="eyebrow light">Alguns trabalhos</p>
           <h2 className="section-title light">Galeria</h2>
           <Divider />
-          <Gallery key={gallery.map((p) => p.src).join('|')} photos={gallery} />
+          <div data-reveal>
+            <Gallery key={gallery.map((p) => p.src).join('|')} photos={gallery} />
+          </div>
         </section>
       )}
 
       {/* ------------------------------------------------ sobre */}
-      <section className="section section-cream about">
-        <div className="about-photo"><img src={content.about.photo} alt={content.ownerFullName} loading="lazy" /></div>
-        <div className="about-text">
-          <p className="eyebrow">{content.ownerFullName}</p>
-          <h2 className="section-title">{content.about.title}</h2>
-          {content.about.paragraphs.map((p) => <p key={p}>{p}</p>)}
-          <p className="signature">{content.ownerFullName}</p>
+      <section className="section section-cream has-wave">
+        <WaveEdge fill={BG.cream} />
+        <div className="about">
+          <div className="about-photo" data-reveal><img src={content.about.photo} alt={content.ownerFullName} loading="lazy" /></div>
+          <div className="about-text" data-reveal>
+            <p className="eyebrow">{content.about.eyebrow}</p>
+            <h2 className="section-title">{content.about.title}</h2>
+            <Divider />
+            {content.about.paragraphs.map((p) => <p key={p}>{p.replace('{nome}', ownerFirst)}</p>)}
+            <p className="signature">{content.ownerFullName}</p>
+          </div>
         </div>
       </section>
 
       {/* ------------------------------------------------ localização */}
       {b?.address && (
-        <section className="section section-blush">
+        <section className="section section-blush has-wave">
+          <WaveEdge fill={BG.blush} />
           <p className="eyebrow">Onde estou</p>
           <h2 className="section-title">Localização</h2>
           <Divider />
-          <p className="address"><PinIcon size={18} /> {b.address}</p>
-          <div className="map-frame">
+          <p className="address" data-reveal><PinIcon size={18} /> {b.address}</p>
+          <div className="map-frame" data-reveal>
             <iframe
               title="Mapa"
               src={`https://maps.google.com/maps?q=${mapsQuery}&z=16&output=embed`}
@@ -145,20 +229,21 @@ export default function Landing() {
             />
           </div>
           <a className="btn btn-outline" href={b.maps_url || `https://www.google.com/maps/dir/?api=1&destination=${mapsQuery}`} target="_blank" rel="noreferrer">
-            Como chegar
+            <PinIcon size={16} /> Como chegar
           </a>
         </section>
       )}
 
       {/* ------------------------------------------------ perguntas frequentes */}
-      <section className="section section-cream">
+      <section className="section section-cream has-wave">
+        <WaveEdge fill={BG.cream} />
         <p className="eyebrow">Dúvidas</p>
         <h2 className="section-title">Perguntas frequentes</h2>
         <Divider />
         <div className="faq">
-          {content.faq.map((f) => (
-            <details key={f.q}>
-              <summary>{f.q}</summary>
+          {content.faq.map((f, i) => (
+            <details key={f.q} data-reveal style={{ '--d': `${i * 60}ms` } as React.CSSProperties}>
+              <summary>{f.q}<span className="faq-icon"><PlusIcon size={18} /></span></summary>
               <p>{f.a}</p>
             </details>
           ))}
@@ -166,9 +251,13 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------ rodapé */}
-      <footer className="footer">
+      <footer className="footer has-wave" ref={footerRef}>
+        <WaveEdge fill={BG.rose} />
         <p className="footer-brand">{b?.business_name ?? 'AP Nails'}</p>
-        <p className="footer-script">{content.ownerFullName}</p>
+        <p className="footer-tagline">{content.footerTagline}</p>
+        <button type="button" className="btn btn-gold btn-shine footer-cta" onClick={() => book()}>
+          <CalendarIcon size={18} /> Agendar meu horário
+        </button>
         <div className="footer-links">
           <a href={waLink(whatsapp)} target="_blank" rel="noreferrer"><WhatsAppIcon /> {fmtPhone(whatsapp)}</a>
           {b?.instagram && (
@@ -177,19 +266,27 @@ export default function Landing() {
         </div>
         {hours.length > 0 && (
           <div className="footer-hours">
-            <ClockIcon size={16} />
-            <div>{hours.map((h) => <p key={h.days}><strong>{h.days}</strong> · {h.label}</p>)}</div>
+            <p className="footer-hours-title"><ClockIcon size={16} /> Horário de atendimento</p>
+            {hours.map((h) => <p key={h.days}><strong>{h.days}</strong> · {h.label}</p>)}
           </div>
         )}
-        <p className="footer-script small">Agende seu horário</p>
         <a className="credit" href={content.credit.href}>{content.credit.label}</a>
       </footer>
 
-      <a href="#servicos" className={`fab-book${showFab ? ' is-visible' : ''}`} aria-hidden={!showFab} tabIndex={showFab ? 0 : -1}>
-        <Sparkle size={12} /> Agendar
-      </a>
+      <button type="button" className={`fab-book${showFab ? ' is-visible' : ''}`} aria-hidden={!showFab} tabIndex={showFab ? 0 : -1} onClick={() => book()}>
+        <CalendarIcon size={17} /> Agendar
+      </button>
 
-      {selected && <BookingSheet service={selected} whatsapp={whatsapp} turnstileKey={catalog?.turnstile_site_key ?? null} onClose={() => setSelected(null)} />}
+      {booking && (
+        <BookingSheet
+          initialService={booking.service}
+          services={services}
+          ownerName={ownerFirst}
+          whatsapp={whatsapp}
+          turnstileKey={catalog?.turnstile_site_key ?? null}
+          onClose={() => setBooking(null)}
+        />
+      )}
     </div>
   );
 }
