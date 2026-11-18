@@ -58,7 +58,8 @@ body.no-scroll { overflow: hidden; }
 
 .sec-head { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; }
 .sec-head h3 { margin: 0; font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.sec-head .link { font-size: 14px; }
+.sec-head { gap: 12px; }
+.sec-head .link { font-size: 14px; white-space: nowrap; flex: none; }
 
 /* ------------------------------------------------ estrutura */
 .page { padding: calc(14px + env(safe-area-inset-top)) 20px calc(110px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto; }
@@ -162,6 +163,48 @@ body.no-scroll { overflow: hidden; }
 .day.is-selected b { color: #fff6f1; }
 .day.is-selected span { color: #f0cbb8; }
 .day.is-selected i.on, .day.is-selected i.warn { background: #f0cbb8; }
+
+/* Ficha da cliente: hábitos */
+.habits { margin-top: 12px; padding: 4px 14px; }
+.habits > div { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+.habits > div + div { border-top: 1px solid var(--line); }
+.habits svg { flex: none; margin-top: 2px; color: var(--mauve-2); }
+.habits b { color: var(--ink); font-weight: 600; }
+
+/* Semana | Mês */
+.seg.seg-sm { margin: 0; flex: none; }
+.seg.seg-sm button { min-height: 34px; padding: 0 14px; font-size: 13.5px; }
+.month-nav { display: flex; align-items: center; gap: 2px; font: 600 15px var(--sans); color: var(--ink); }
+.month-nav span { min-width: 92px; text-align: center; }
+.month-nav .icon-btn { width: 36px; height: 36px; }
+
+/* ------------------------------------------------ agenda: calendário do mês */
+.cal { margin-top: 12px; padding: 12px 10px 10px; }
+.cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-head span { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding-bottom: 6px; }
+.cal-grid { row-gap: 4px; }
+.cal-day {
+  height: 46px; border: 0; background: none; border-radius: 14px; cursor: pointer; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
+}
+.cal-day b { font-size: 16px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
+.cal-day i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.cal-day i.on { background: var(--gold); }
+.cal-day i.warn { background: var(--amber); }
+.cal-day.is-past b { color: var(--ink-2); }
+/* Dia em que ela não atende: apagado. */
+.cal-day.is-closed b { color: var(--ink-3); opacity: .55; font-weight: 400; }
+.cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.cal-day.is-today b { font-weight: 700; }
+.cal-day.is-selected { background: var(--mauve); box-shadow: 0 6px 14px rgba(122, 72, 64, .25); }
+.cal-day.is-selected b { color: #fff6f1; opacity: 1; }
+.cal-day.is-selected i.on, .cal-day.is-selected i.warn { background: #f0cbb8; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 6px; height: 6px; border-radius: 50%; }
+.cal-legend i.on { background: var(--gold); }
+.cal-legend i.warn { background: var(--amber); }
+.cal-legend em { font-style: normal; color: var(--ink-3); opacity: .55; font-variant-numeric: lining-nums tabular-nums; }
 
 /* ------------------------------------------------ "precisa de você" */
 .task { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
@@ -423,6 +466,33 @@ body.no-scroll { overflow: hidden; }
 .bar-pair { display: flex; gap: 2px; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
 .bar-pair .bar { max-width: 10px; }
 .bar.today { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--gold); }
+/* Gráfico por dia: concluído + previsto empilhados. */
+.bar-stack { width: 100%; max-width: 22px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; }
+.bar-stack .bar { max-width: none; min-height: 0; }
+.bar-stack .bar.plan { border-radius: 5px 5px 2px 2px; background: repeating-linear-gradient(135deg, #f0d2c6 0 3px, #f7e6df 3px 6px); }
+.bar-stack .bar.plan + .bar { border-radius: 2px; }
+.plan-swatch { background: repeating-linear-gradient(135deg, #f0d2c6 0 3px, #f7e6df 3px 6px); box-shadow: inset 0 0 0 1px #e6c3b5; }
+
+/* Financeiro: destaque e indicadores */
+.fin-hero { margin-top: 16px; padding: 18px 18px 16px; }
+.fin-hero .money { display: block; font-size: 42px; font-weight: 500; letter-spacing: -.015em; line-height: 1.15; margin-top: 2px; }
+.fin-hero-sub { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.fin-hero-sub b { color: var(--ink); font-weight: 600; }
+.fin-hero-sub b .money { display: inline; font-size: inherit; font-weight: 600; letter-spacing: 0; }
+.fin-hero .delta { margin: 10px 0 0; }
+.fin-overdue { width: 100%; text-align: left; border: 0; cursor: pointer; align-items: center; font: inherit; font-size: 14px; }
+.fin-overdue > span { flex: 1; }
+.fin-overdue .money { font-weight: 600; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.kpi { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi > span { font-size: 12.5px; color: var(--ink-2); }
+.kpi .money { font-size: 21px; font-weight: 600; }
+.kpi small { font-size: 12px; color: var(--ink-3); }
+.kpi > span.lbl-pos { color: var(--green); }
+.kpi > span.lbl-neg { color: var(--red); }
+.kpi > span.lbl-cost { color: var(--terracotta); }
+.kpi.is-pos { background: linear-gradient(180deg, var(--green-bg), var(--paper) 85%); }
+.kpi.is-neg { background: linear-gradient(180deg, var(--red-bg), var(--paper) 85%); }
 .axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: lining-nums tabular-nums; }
 .trio { display: flex; margin-top: 18px; }
 .trio > div { flex: 1; text-align: center; }
@@ -583,7 +653,7 @@ body.no-scroll { overflow: hidden; }
 .gal-tools .icon-btn { width: 40px; height: 40px; }
 .gal-tools .icon-btn:disabled { opacity: .3; }
 .photo-pick.gal-pick { aspect-ratio: 4 / 5; max-width: 300px; margin-left: auto; margin-right: auto; }
-.danger-text { color: var(--danger); }
+.danger-text, .row-item small.danger-text { color: var(--danger); }
 
 /* ------------------------------------------------------------------ valor final do atendimento */
 .pay-head .text-btn { margin: 2px auto 0; }

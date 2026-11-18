@@ -97,6 +97,16 @@ export interface Client {
   next_visit: string | null;
 }
 
+/** Resumo do histórico na ficha da cliente. */
+export interface ClientHabits {
+  top_service: string | null;
+  top_count: number;
+  /** média de dias entre visitas concluídas (precisa de 2 ou mais) */
+  every_days: number | null;
+  cancelled: number;
+  expired: number;
+}
+
 export interface WeeklyHour {
   weekday: number;
   open: boolean;

@@ -67,7 +67,9 @@ O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Est
 - [x] HTTPS obrigatório em **todas** as páginas, verificado em produção (`http://` → 301 para `https://`; envio de dados por http → 403).
 - [x] **Amanda já usa o sistema**: criou a senha e cadastrou dados reais (em 16/11: 6 serviços com foto, 11 clientes, 16 agendamentos, 2 folgas).
 - [x] **Ambiente de teste** `ap-nails-staging` com banco, fotos e chaves próprios (seção 13).
-- [x] **Backups** da produção em `backups/2026-11-16_0900/`, `_0912/` e `_0938/` (só nesta máquina), restauração testada.
+- [x] **Backups** da produção em `backups/` (16/11 e 18/11, só nesta máquina), restauração testada.
+
+> **Decisão de 18/11/2026:** até nova ordem do Gustavo, **todas** as alterações ficam **só no ambiente de teste**. Nada de `npm run deploy` nem `npm run db:migrate:remote`.
 - [x] A produção continua **só com as migrações 0001–0003** e o código do commit `d1bb039`. Os dados reais foram conferidos depois dos testes: nada mudou.
 
 ### No ambiente de teste, aguardando aprovação
@@ -450,7 +452,7 @@ Pedidos da Amanda depois do primeiro uso:
 
 Itens conhecidos que podem entrar aqui:
 - O `README.md`, em "Pendências de conteúdo", ainda diz que a logo é provisória. A logo oficial já foi aplicada; falta só o monograma "AP", se for desejado.
-- A próxima migração nova é a `0005_*.sql`.
+- A próxima migração nova é a `0006_*.sql`.
 - No banco **local** desta máquina, a foto do serviço "Manicure" foi trocada por uma imagem de teste. Não afeta o teste nem a produção.
 - Não há testes automatizados. Vale criar ao menos testes de `shared/schedule.ts` (cálculo de horários) e do fluxo de bloqueio do login.
 
@@ -556,14 +558,7 @@ npm run db:backup
 npm run staging:refresh -- --novo
 ```
 
-- **Atenção enquanto a 0004 não estiver na produção:** o script só apaga as tabelas que existem no backup. A `gallery_photos` do teste ficaria sobrando, e o banco voltaria a dizer que só tem as migrações 0001–0003. Aí o `db:migrate:staging` tentaria criar `gallery_photos` de novo e falharia. Antes de refazer o teste nesse período, apague a tabela:
-
-  ```bash
-  npx wrangler d1 execute DB --remote --env staging --command="DROP TABLE IF EXISTS gallery_photos"
-  ```
-
-  Depois rode o `staging:refresh` e, em seguida, `npm run db:migrate:staging`. As fotos da galeria enviadas no teste se perdem, o que não tem problema.
-
+- O script apaga **todas** as tabelas do teste (inclusive as que a produção ainda não tem), importa o backup e, no fim, **reaplica sozinho** as migrações que só o teste tem. Assim o teste pode ficar à frente da produção sem quebrar. O que foi cadastrado só no teste (ex.: fotos da galeria enviadas lá) se perde, o que não tem problema.
 - O teste fica **sem senha**. Para entrar, gere o link da NUKKI:
 
 ```bash
@@ -572,7 +567,7 @@ npm run setup-link -- --staging https://ap-nails-staging.nukkitech.workers.dev
 
 **3. Desenvolver e testar localmente** (`npm run dev`). Depois rode `npx tsc -b`.
 
-**4. Se houver migração nova** (a próxima é `migrations/0005_*.sql`), aplique primeiro no teste:
+**4. Se houver migração nova** (a próxima é `migrations/0006_*.sql`), aplique primeiro no teste:
 
 ```bash
 npm run db:migrate:staging
@@ -632,7 +627,7 @@ npx wrangler tail ap-nails
   npx wrangler r2 object put "ap-nails-photos/services/<arquivo>" --file=<caminho> --remote
   ```
 
-  O backup copia hoje só as fotos dos **serviços**. Depois da 0004, as fotos da galeria (`gallery/…`) também ficam no R2: ajuste o `scripts/backup.mjs` para copiá-las antes da primeira publicação da 0004 na produção.
+  O backup copia as fotos dos serviços e, a partir da 0004, também as da galeria (`gallery/…`). Para a galeria, troque `services/` por `gallery/` no comando acima.
 
 ### Cuidados com os backups
 
@@ -713,4 +708,35 @@ Os dois fazem backup antes. Depois:
 - conferir a galeria e os agendamentos;
 - acompanhar `npx wrangler tail ap-nails` por alguns minutos.
 
-**Antes de publicar:** incluir as fotos `gallery/…` no `scripts/backup.mjs` (hoje ele só copia as fotos dos serviços).
+O backup já inclui as fotos `gallery/…` (commit `949eb1e`).
+
+---
+
+## 15. Revisão do sistema (18/11/2026), só no ambiente de teste
+
+Feita em etapas pequenas, a pedido do Gustavo. **Nada disso está na produção** (decisão de 18/11: tudo fica no teste até nova ordem). A produção continua com as migrações 0001–0003; o teste tem 0001–0005.
+
+| Etapa | O que mudou | Banco |
+| --- | --- | --- |
+| 0 | `db:backup` copia também as fotos da galeria. `staging:refresh` apaga todas as tabelas do teste e reaplica sozinho as migrações que só o teste tem | — |
+| 1 | Seletores com seta própria afastada da borda; datas e horas com ícone e texto à esquerda; horários da semana em linha própria; "Outro horário" mais largo | — |
+| 2 | O registro de atividades fica só em *Senha e segurança* ("Atividade recente": 3 últimas + "Ver registro completo"). O item saiu do *Mais*; alertas das últimas 24h aparecem no item "Senha e segurança" | — |
+| 3 | Financeiro: meses seguintes liberados; num período futuro o destaque é o **Previsto** e o **Lucro previsto**; "A receber" virou **Previsto** (ainda vai acontecer) + **Para concluir** (já passou e não foi concluído, com atalho); comparação por extenso ("↑ 20% em relação a outubro"); indicadores em grade; gráfico com o previsto listrado | — |
+| 4 | Agenda: botão **Semana / Mês**. No mês: pontinho nos dias com atendimento (âmbar se aguardando), dia apagado quando não atende, lista do dia logo abaixo. A escolha fica guardada no aparelho (`localStorage`, chave `apn_agenda_view`) | — |
+| 5 | Clientes: **Agendar** pela ficha (já com a cliente escolhida); **hábitos** (serviço que mais faz, de quanto em quanto tempo volta, quando deve voltar, cancelamentos); **Excluir cliente** (LGPD) | `0005` |
+
+### Exclusão de cliente (LGPD)
+
+- A ficha não é apagada de verdade, porque os atendimentos fazem parte do financeiro. A rota `DELETE /api/admin/clients/:id`:
+  - troca o nome por "Cliente excluída", o WhatsApp por `excluida-<id>` e apaga as observações;
+  - apaga as observações dos atendimentos dela;
+  - troca o nome no começo dos registros de alterações por "Cliente excluída";
+  - marca `clients.deleted_at` (migração 0005), e a ficha some das listas e da busca.
+- **Não deixa excluir** se ela tiver horário marcado: é preciso cancelar antes.
+- Se a mesma pessoa agendar de novo, ela entra como cliente nova (o WhatsApp antigo não existe mais).
+- Registro de atividades: `client_deleted`, sem dados pessoais.
+
+### Antes de levar à produção (quando o Gustavo autorizar)
+
+- Migrações pendentes na produção: `0004` e `0005`, nesta ordem, com `npm run db:migrate:remote` (faz backup antes) e só depois `npm run deploy`.
+- Testar no celular, no ambiente de teste, cada etapa acima.

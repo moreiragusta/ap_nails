@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addMonths, endOfMonth, isDate, nowIn, startOfMonth } from '../../shared/time';
+import { addMonths, endOfMonth, isDate, nowIn, startOfMonth, toHHMM } from '../../shared/time';
 import type { Appointment, Expense } from '../../shared/types';
 import { APPT_SELECT, getSettings } from '../db';
 import { bad, type AppEnv, type Ctx } from '../env';
@@ -11,7 +11,15 @@ export const financeRoutes = new Hono<AppEnv>();
 
 /** Resumo financeiro e relatórios de um período (?from&to), comparado a ?cmp_from&cmp_to. */
 financeRoutes.get('/', async (c) => {
-  const today = nowIn(c.env.BUSINESS_TZ).date;
+  const now = nowIn(c.env.BUSINESS_TZ);
+  const today = now.date;
+  const nowTime = toHHMM(now.minutes);
+  // Agendados (aguardando/confirmados) se dividem em dois:
+  //  - previsto: ainda vão acontecer;
+  //  - para concluir: o horário já passou e a Amanda não marcou como concluído.
+  const OPEN = "status IN ('pending','confirmed') AND date BETWEEN ?1 AND ?2";
+  const UPCOMING = `${OPEN} AND (date > ?3 OR (date = ?3 AND end_time > ?4))`;
+  const OVERDUE = `${OPEN} AND (date < ?3 OR (date = ?3 AND end_time <= ?4))`;
   const from = c.req.query('from') ?? startOfMonth(today);
   const to = c.req.query('to') ?? endOfMonth(today);
   if (!isDate(from) || !isDate(to) || to < from) throw bad('Período inválido.');
@@ -22,10 +30,16 @@ financeRoutes.get('/', async (c) => {
   const hasCmp = isDate(cmpFrom) && isDate(cmpTo);
 
   const monthsFrom = startOfMonth(addMonths(to, -5));
-  const [totals, expTotal, expected, byDay, byService, byClient, byMethod, byCategory, months, monthsExp, history, expenses, previous, byMonth, byMonthExp] = await Promise.all([
+  const [upcoming, overdue, overdueList, byDayExpected] = await Promise.all([
+    db.prepare(`SELECT COALESCE(SUM(price_cents),0) AS total, COUNT(*) AS count FROM appointments WHERE ${UPCOMING}`).bind(from, to, today, nowTime).first<{ total: number; count: number }>(),
+    db.prepare(`SELECT COALESCE(SUM(price_cents),0) AS total, COUNT(*) AS count FROM appointments WHERE ${OVERDUE}`).bind(from, to, today, nowTime).first<{ total: number; count: number }>(),
+    db.prepare(`${APPT_SELECT} WHERE a.status IN ('pending','confirmed') AND a.date BETWEEN ?1 AND ?2
+      AND (a.date < ?3 OR (a.date = ?3 AND a.end_time <= ?4)) ORDER BY a.date DESC, a.start_time DESC LIMIT 50`).bind(from, to, today, nowTime).all<Appointment>(),
+    db.prepare(`SELECT date, SUM(price_cents) AS total FROM appointments WHERE ${UPCOMING} GROUP BY date`).bind(from, to, today, nowTime).all<{ date: string; total: number }>(),
+  ]);
+  const [totals, expTotal, byDay, byService, byClient, byMethod, byCategory, months, monthsExp, history, expenses, previous, byMonth, byMonthExp] = await Promise.all([
     db.prepare(`SELECT COALESCE(SUM(price_cents),0) AS revenue, COUNT(*) AS count FROM appointments WHERE ${DONE}`).bind(from, to).first<{ revenue: number; count: number }>(),
     db.prepare('SELECT COALESCE(SUM(amount_cents),0) AS total FROM expenses WHERE date BETWEEN ?1 AND ?2').bind(from, to).first<{ total: number }>(),
-    db.prepare("SELECT COALESCE(SUM(price_cents),0) AS total, COUNT(*) AS count FROM appointments WHERE status IN ('pending','confirmed') AND date BETWEEN ?1 AND ?2").bind(from, to).first<{ total: number; count: number }>(),
     db.prepare(`SELECT date, SUM(price_cents) AS total, COUNT(*) AS count FROM appointments WHERE ${DONE} GROUP BY date ORDER BY date`).bind(from, to).all<{ date: string; total: number; count: number }>(),
     db.prepare(`SELECT a.service_name AS name, COUNT(*) AS count, SUM(a.price_cents) AS total, MAX(s.photo_key) AS photo_key
       FROM appointments a LEFT JOIN services s ON s.id = a.service_id
@@ -58,9 +72,13 @@ financeRoutes.get('/', async (c) => {
     summary: {
       revenue, expenses: expTotal?.total ?? 0, profit: revenue - (expTotal?.total ?? 0), count,
       ticket: count ? Math.round(revenue / count) : 0,
-      expected: expected?.total ?? 0, expected_count: expected?.count ?? 0,
+      expected: upcoming?.total ?? 0, expected_count: upcoming?.count ?? 0,
+      overdue: overdue?.total ?? 0, overdue_count: overdue?.count ?? 0,
     },
+    today,
+    overdue: overdueList.results,
     by_day: byDay.results,
+    by_day_expected: byDayExpected.results,
     by_service: byService.results.map(({ photo_key, ...r }) => ({ ...r, photo_url: photo_key ? `/photos/${photo_key}` : null })),
     // Todos os meses do período, inclusive os sem movimento.
     by_month: Array.from({ length: 24 }, (_, i) => addMonths(from, i).slice(0, 7))

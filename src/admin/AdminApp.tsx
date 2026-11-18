@@ -154,7 +154,8 @@ function Shell() {
         <AppointmentForm
           defaultDate={params.get('data') ?? undefined}
           defaultTime={params.get('hora') ?? undefined}
-          onClose={() => closeParams('novo', 'data', 'hora')}
+          defaultClientId={Number(params.get('cliente')) || undefined}
+          onClose={() => closeParams('novo', 'data', 'hora', 'cliente')}
         />
       )}
       {apptId && (

@@ -4,14 +4,23 @@ import { addDays, addMonths, daysBetween, endOfMonth, startOfMonth, weekdayOf } 
 import { PAYMENT_LABEL, type Appointment, type Expense, type PaymentMethod } from '../../../shared/types';
 import { api, errorMessage } from '../../lib/api';
 import { useApptActions } from '../actions';
+import ApptCard from '../ApptCard';
 import { useAdmin } from '../context';
 import { Avatar, bumpData, centsToInput, confirmDialog, Empty, Icon, Loading, Money, PageHead, parseMoney, SecHead, Sheet, toast, useDataVersion } from '../ui';
 
 interface Report {
   from: string; to: string;
-  summary: { revenue: number; expenses: number; profit: number; count: number; ticket: number; expected: number; expected_count: number };
+  summary: {
+    revenue: number; expenses: number; profit: number; count: number; ticket: number;
+    /** agendados que ainda vão acontecer */
+    expected: number; expected_count: number;
+    /** agendados cujo horário já passou e não foram concluídos */
+    overdue: number; overdue_count: number;
+  };
   previous: { revenue: number; count: number } | null;
+  overdue: Appointment[];
   by_day: { date: string; total: number; count: number }[];
+  by_day_expected: { date: string; total: number }[];
   by_month: { month: string; revenue: number; expenses: number }[];
   by_service: { name: string; count: number; total: number; photo_url: string | null }[];
   by_client: { id: number; name: string; count: number; total: number }[];
@@ -48,12 +57,15 @@ function label(period: Period, from: string, to: string) {
   return `${fmtDayMonth(from)} a ${fmtDayMonth(to)}`;
 }
 
-const CMP_LABEL: Record<Period, (from: string) => string> = {
-  week: () => 'vs semana anterior',
-  month: (from) => `vs ${monthShort(Number(addMonths(from, -1).slice(5, 7)))}`,
-  year: (from) => `vs ${Number(from.slice(0, 4)) - 1}`,
-  custom: () => 'vs período anterior',
+/** Nome do período anterior, por extenso: "outubro", "a semana anterior", "2025"… */
+const PREV_NAME: Record<Period, (from: string) => string> = {
+  week: () => 'a semana anterior',
+  month: (from) => monthName(Number(addMonths(from, -1).slice(5, 7))),
+  year: (from) => String(Number(from.slice(0, 4)) - 1),
+  custom: () => 'o período anterior',
 };
+/** "do mês", "da semana"… para "previsto até o fim do mês". */
+const PERIOD_END: Record<Period, string> = { week: 'da semana', month: 'do mês', year: 'do ano', custom: 'do período' };
 
 export default function Finance() {
   const { today } = useAdmin();
@@ -70,8 +82,11 @@ export default function Finance() {
       .then(setData).catch((e) => toast(errorMessage(e), 'error'));
   }, [r.from, r.to, r.cmpFrom, r.cmpTo, version]);
 
+  // Meses (e semanas/anos) seguintes ficam livres: mostram o que já está agendado.
   const shift = (dir: 1 | -1) => setAnchor(period === 'week' ? addDays(anchor, 7 * dir) : period === 'month' ? addMonths(anchor, dir) : `${Number(anchor.slice(0, 4)) + dir}${anchor.slice(4)}`);
-  const atPresent = r.to >= today;
+  const future = r.from > today;
+  const current = r.from <= today && r.to >= today;
+  const [overdueOpen, setOverdueOpen] = useState(false);
 
   return (
     <div className="page">
@@ -90,36 +105,89 @@ export default function Finance() {
         <div className="period-nav">
           <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Anterior"><Icon name="left" /></button>
           <span>{label(period, r.from, r.to)}</span>
-          <button type="button" className="icon-btn" onClick={() => shift(1)} disabled={atPresent} aria-label="Próximo"><Icon name="right" /></button>
+          <button type="button" className="icon-btn" onClick={() => shift(1)} aria-label="Próximo"><Icon name="right" /></button>
         </div>
       )}
 
       {!data ? <Loading /> : (
         <>
-          <div className="hero">
-            <div className="eyebrow">Faturamento</div>
-            <Money cents={data.summary.revenue} showCents />
-            <Delta now={data.summary.revenue} before={data.previous?.revenue ?? null} label={CMP_LABEL[period](r.from)} />
+          {/* Destaque: no futuro, o que já está agendado; no presente/passado, o que entrou. */}
+          <div className="fin-hero surface">
+            {future ? (
+              <>
+                <div className="eyebrow">Previsto</div>
+                <Money cents={data.summary.expected} showCents />
+                <p className="fin-hero-sub">
+                  {data.summary.expected_count === 0 ? 'Nenhum atendimento agendado ainda'
+                    : `${data.summary.expected_count} ${data.summary.expected_count === 1 ? 'atendimento agendado' : 'atendimentos agendados'}`}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">{current ? 'Faturamento até agora' : 'Faturamento'}</div>
+                <Money cents={data.summary.revenue} showCents />
+                <p className="fin-hero-sub">
+                  {data.summary.count} {data.summary.count === 1 ? 'atendimento concluído' : 'atendimentos concluídos'}
+                  {current && data.summary.expected > 0 && <> · <b>+ <Money cents={data.summary.expected} /></b> previsto até o fim {PERIOD_END[period]}</>}
+                </p>
+                <Delta now={data.summary.revenue} before={data.previous?.revenue ?? null} prev={PREV_NAME[period](r.from)} />
+              </>
+            )}
           </div>
 
-          <div className="split surface">
-            <div><span className="lbl-cost">Despesas</span><Money cents={data.summary.expenses} className="cost" /></div>
-            <div className={data.summary.profit < 0 ? 'is-neg' : data.summary.profit > 0 ? 'is-pos' : ''}>
-              <span className={data.summary.profit < 0 ? 'lbl-neg' : 'lbl-pos'}>{data.summary.profit < 0 ? 'Prejuízo' : 'Lucro'}</span>
-              <Money cents={data.summary.profit} className={data.summary.profit > 0 ? 'pos' : ''} />
+          {data.summary.overdue_count > 0 && (
+            <button type="button" className="callout fin-overdue" onClick={() => setOverdueOpen(true)}>
+              <Icon name="alert" size={18} />
+              <span>
+                <b>{data.summary.overdue_count} {data.summary.overdue_count === 1 ? 'atendimento já passou e não foi concluído' : 'atendimentos já passaram e não foram concluídos'}</b>
+                {' '}(<Money cents={data.summary.overdue} />). Conclua para entrar no faturamento.
+              </span>
+              <Icon name="right" size={18} />
+            </button>
+          )}
+
+          <div className="kpis">
+            {!future && (
+              <div className="kpi surface">
+                <span>Previsto</span>
+                <Money cents={data.summary.expected} />
+                <small>{data.summary.expected_count} {data.summary.expected_count === 1 ? 'agendado' : 'agendados'}</small>
+              </div>
+            )}
+            <div className="kpi surface">
+              <span className="lbl-cost">Despesas</span>
+              <Money cents={data.summary.expenses} />
+              <small>{data.expenses.length} {data.expenses.length === 1 ? 'lançamento' : 'lançamentos'}</small>
             </div>
+            {(() => {
+              // No futuro, o lucro é o que está previsto menos as despesas já lançadas.
+              const profit = future ? data.summary.expected - data.summary.expenses : data.summary.profit;
+              return (
+                <div className={`kpi surface${profit < 0 ? ' is-neg' : profit > 0 ? ' is-pos' : ''}`}>
+                  <span className={profit < 0 ? 'lbl-neg' : 'lbl-pos'}>{profit < 0 ? 'Prejuízo' : 'Lucro'}{future ? ' previsto' : ''}</span>
+                  <Money cents={profit} />
+                  <small>{future ? 'previsto − despesas' : 'faturamento − despesas'}</small>
+                </div>
+              );
+            })()}
+            {!future && (
+              <div className="kpi surface">
+                <span>Ticket médio</span>
+                <Money cents={data.summary.ticket} />
+                <small>por atendimento</small>
+              </div>
+            )}
           </div>
 
           <div className="chart surface"><Chart data={data} period={period} today={today} /></div>
 
-          <div className="trio">
-            <div><span>Atendimentos</span><b>{data.summary.count}</b></div>
-            <div><span>Ticket médio</span><Money cents={data.summary.ticket} /></div>
-            <div><span>A receber</span><Money cents={data.summary.expected} /></div>
-          </div>
-
-          <SecHead title="Mais vendidos" action={data.by_service.length > 4 ? <button type="button" className="link" onClick={() => setSheet('services')}>Ver todos</button> : undefined} />
-          {data.by_service.length === 0 ? <p className="hint">Nenhum atendimento concluído no período.</p> : <ServiceRows rows={data.by_service.slice(0, 4)} />}
+          {/* Num período futuro ainda não há o que ranquear: só o previsto e as despesas. */}
+          {!future && (
+            <>
+              <SecHead title="Mais vendidos" action={data.by_service.length > 4 ? <button type="button" className="link" onClick={() => setSheet('services')}>Ver todos</button> : undefined} />
+              {data.by_service.length === 0 ? <p className="hint">Nenhum atendimento concluído no período.</p> : <ServiceRows rows={data.by_service.slice(0, 4)} />}
+            </>
+          )}
 
           {data.by_client.length > 0 && (
             <>
@@ -159,6 +227,14 @@ export default function Finance() {
         </>
       )}
 
+      {data && overdueOpen && (
+        <Sheet title="Para concluir" onClose={() => setOverdueOpen(false)}>
+          <p className="hint">O horário já passou, mas o atendimento continua como aguardando ou confirmado. Conclua (com a forma de pagamento) ou cancele, se a cliente não veio.</p>
+          {data.overdue.length === 0 ? <Empty icon="check" title="Tudo em dia" /> : (
+            <div className="tl">{data.overdue.map((a) => <ApptCard key={a.id} a={a} showDate />)}</div>
+          )}
+        </Sheet>
+      )}
       {data && sheet === 'history' && <HistorySheet rows={data.history} onClose={() => setSheet(null)} />}
       {data && sheet === 'services' && <Sheet title="Serviços vendidos" onClose={() => setSheet(null)}><ServiceRows rows={data.by_service} /></Sheet>}
       {data && sheet === 'expenses' && (
@@ -173,12 +249,14 @@ export default function Finance() {
   );
 }
 
-function Delta({ now, before, label: text }: { now: number; before: number | null; label: string }) {
+/** Comparação com o período anterior, em português claro ("↑ 20% em relação a outubro"). */
+function Delta({ now, before, prev }: { now: number; before: number | null; prev: string }) {
   if (before === null || (before === 0 && now === 0)) return null;
-  if (before === 0) return <span className="delta up">novo {text}</span>;
+  const cap = prev[0].toUpperCase() + prev.slice(1);
+  if (before === 0) return <span className="delta flat">{cap} não teve faturamento</span>;
   const pct = Math.round(((now - before) / before) * 100);
-  const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-  return <span className={`delta ${cls}`}>{pct > 0 ? '+' : ''}{pct}% {text}</span>;
+  if (pct === 0) return <span className="delta flat">Igual a {prev}</span>;
+  return <span className={`delta ${pct > 0 ? 'up' : 'down'}`}>{pct > 0 ? '↑' : '↓'} {Math.abs(pct)}% em relação a {prev}</span>;
 }
 
 function Chart({ data, period, today }: { data: Report; period: Period; today: string }) {
@@ -204,21 +282,32 @@ function Chart({ data, period, today }: { data: Report; period: Period; today: s
   const n = daysBetween(data.from, data.to) + 1;
   if (n > 62) return <p className="hint" style={{ margin: 0 }}>Escolha até 2 meses para ver o gráfico por dia.</p>;
   const days = Array.from({ length: n }, (_, i) => addDays(data.from, i));
-  const max = Math.max(1, ...data.by_day.map((d) => d.total));
+  const done = (d: string) => data.by_day.find((x) => x.date === d)?.total ?? 0;
+  const planned = (d: string) => data.by_day_expected.find((x) => x.date === d)?.total ?? 0;
+  const max = Math.max(1, ...days.map((d) => done(d) + planned(d)));
   const mid = days[Math.floor((n - 1) / 2)];
+  const hasPlanned = data.by_day_expected.length > 0;
   return (
     <>
-      <div className="bars" role="img" aria-label="Faturamento por dia">
+      <div className="bars" role="img" aria-label="Faturamento e previsto por dia">
         {days.map((d) => {
-          const v = data.by_day.find((x) => x.date === d)?.total ?? 0;
+          const v = done(d);
+          const p = planned(d);
           return (
             <div key={d} className="bar-col" title={fmtDayMonth(d)}>
-              <div className={`bar${v ? ' v' : ''}${d === today ? ' today' : ''}`} style={{ height: `${Math.max(3, (v / max) * 100)}%` }} />
+              {/* Concluído embaixo; previsto (mais claro) em cima. */}
+              <div className="bar-stack">
+                {p > 0 && <div className="bar plan" style={{ height: `${(p / max) * 100}%` }} />}
+                <div className={`bar${v ? ' v' : ''}${d === today ? ' today' : ''}`} style={{ height: v ? `${(v / max) * 100}%` : '3px', flex: 'none' }} />
+              </div>
             </div>
           );
         })}
       </div>
       <div className="axis"><span>{fmtDayMonth(days[0])}</span><span>{fmtDayMonth(mid)}</span><span>{fmtDayMonth(days[n - 1])}</span></div>
+      {hasPlanned && (
+        <div className="legend-bars"><span><i style={{ background: '#b0675b' }} />Concluído</span><span><i className="plan-swatch" />Previsto</span></div>
+      )}
     </>
   );
 }

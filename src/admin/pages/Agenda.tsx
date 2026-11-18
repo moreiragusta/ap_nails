@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { fmtDateLong, fmtDayMonth, firstName, monthName, weekdayShort } from '../../../shared/format';
 import { dayBlocks, dayWindow, type Interval } from '../../../shared/schedule';
-import { addDays, toHHMM, toMin } from '../../../shared/time';
+import { addDays, addMonths, endOfMonth, startOfMonth, toHHMM, toMin, weekdayOf } from '../../../shared/time';
 import type { Appointment, DateException, WeeklyHour } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { pushState } from '../../lib/push';
@@ -14,6 +14,8 @@ interface Attention { today: string; reminder_date: string; pending: Appointment
 type View = 'send' | 'waiting' | 'reminders' | 'expired';
 
 const PAST_DAYS = 7;
+type CalMode = 'week' | 'month';
+const MODE_KEY = 'apn_agenda_view';
 const PX_PER_MIN = 1.1;
 
 export default function Agenda() {
@@ -28,10 +30,24 @@ export default function Agenda() {
   const version = useDataVersion();
   const view = params.get('view') as View | null;
 
+  // Semana (faixa de dias) ou Mês (calendário). A escolha fica guardada neste aparelho.
+  const [mode, setModeState] = useState<CalMode>(() => {
+    try { return localStorage.getItem(MODE_KEY) === 'month' ? 'month' : 'week'; } catch { return 'week'; }
+  });
+  const setMode = (m: CalMode) => {
+    setModeState(m);
+    try { localStorage.setItem(MODE_KEY, m); } catch { /* sem armazenamento: só não lembra */ }
+  };
+  const [month, setMonth] = useState(startOfMonth(today));
+  useEffect(() => { setMonth(startOfMonth(date)); }, [date]);
+
   const from = addDays(today, -PAST_DAYS);
   const to = addDays(today, settings.window_days);
-  const rangeFrom = date < from ? date : from;
-  const rangeTo = date > to ? date : to;
+  const minOf = (...d: string[]) => d.reduce((a, b) => (b < a ? b : a));
+  const maxOf = (...d: string[]) => d.reduce((a, b) => (b > a ? b : a));
+  // Busca sempre o mês inteiro que está na tela (para os pontinhos do calendário).
+  const rangeFrom = minOf(from, date, mode === 'month' ? month : from);
+  const rangeTo = maxOf(to, date, mode === 'month' ? endOfMonth(month) : to);
 
   useEffect(() => { api<Attention>('/api/admin/appointments/attention').then(setAtt).catch(() => {}); }, [version]);
   useEffect(() => { api<WeeklyHour[]>('/api/admin/settings/hours').then(setHours).catch(() => {}); }, [version]);
@@ -93,9 +109,31 @@ export default function Agenda() {
         ) : <span>Hoje você não atende</span>}
       </div>
 
-      <DayStrip days={days} selected={date} today={today} appts={appts ?? []} hours={hours} exceptions={exceptions} onSelect={setDate} />
+      <div className="month-row">
+        {mode === 'week' ? (
+          <label className="month-btn">
+            {monthLabel(date, today)} <Icon name="down" size={16} />
+            <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Escolher data" />
+          </label>
+        ) : (
+          <div className="month-nav">
+            <button type="button" className="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior"><Icon name="left" size={18} /></button>
+            <span>{monthLabel(month, today)}</span>
+            <button type="button" className="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês"><Icon name="right" size={18} /></button>
+          </div>
+        )}
+        <div className="seg seg-sm" role="group" aria-label="Visualização da agenda">
+          <button type="button" className={mode === 'week' ? 'is-active' : ''} onClick={() => setMode('week')}>Semana</button>
+          <button type="button" className={mode === 'month' ? 'is-active' : ''} onClick={() => setMode('month')}>Mês</button>
+        </div>
+      </div>
 
-      <Inbox att={att} onOpen={openView} />
+      {mode === 'week'
+        ? <DayStrip days={days} selected={date} today={today} appts={appts ?? []} hours={hours} exceptions={exceptions} onSelect={setDate} />
+        : <MonthGrid month={month} selected={date} today={today} appts={appts ?? []} hours={hours} exceptions={exceptions} onSelect={setDate} />}
+
+      {/* No modo Mês, a lista do dia vem logo abaixo do calendário e "Precisa de você" depois. */}
+      {mode === 'week' && <Inbox att={att} onOpen={openView} />}
 
       <SecHead
         title={dayLabel}
@@ -147,12 +185,64 @@ export default function Agenda() {
         </>
       )}
 
+      {mode === 'month' && <Inbox att={att} onOpen={openView} />}
+
       {view && att && <AttentionSheet view={view} att={att} onClose={() => openView(null)} />}
     </div>
   );
 }
 
-// ------------------------------------------------------------ faixa de dias
+// ------------------------------------------------------------ faixa de dias / calendário
+
+/** "Novembro" (ou "Janeiro 2027" quando o ano não é o atual). */
+function monthLabel(d: string, today: string) {
+  const m = monthName(Number(d.slice(5, 7)));
+  return `${m[0].toUpperCase()}${m.slice(1)}${d.slice(0, 4) !== today.slice(0, 4) ? ` ${d.slice(0, 4)}` : ''}`;
+}
+
+/** Atendimentos ativos do dia, se ela não atende nesse dia e se há algum aguardando. */
+function dayInfo(d: string, appts: Appointment[], hours: WeeklyHour[], exceptions: DateException[]) {
+  const list = appts.filter((a) => a.date === d && a.status !== 'cancelled' && a.status !== 'expired');
+  const closed = hours.length > 0 && !dayWindow(d, hours, exceptions) && list.length === 0;
+  const pending = list.some((a) => a.status === 'pending');
+  return { list, closed, pending };
+}
+
+const WEEK_HEAD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+/** Mês inteiro: pontinho onde há atendimento (âmbar se aguardando), dia apagado quando ela não atende. */
+function MonthGrid({ month, selected, today, appts, hours, exceptions, onSelect }: {
+  month: string; selected: string; today: string; appts: Appointment[]; hours: WeeklyHour[]; exceptions: DateException[]; onSelect: (d: string) => void;
+}) {
+  const lead = weekdayOf(month);
+  const n = Number(endOfMonth(month).slice(8));
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => addDays(month, i))];
+  return (
+    <div className="cal surface">
+      <div className="cal-head" aria-hidden="true">{WEEK_HEAD.map((w, i) => <span key={i}>{w}</span>)}</div>
+      <div className="cal-grid">
+        {cells.map((d, i) => {
+          if (!d) return <span key={`e${i}`} />;
+          const { list, closed, pending } = dayInfo(d, appts, hours, exceptions);
+          return (
+            <button key={d} type="button" onClick={() => onSelect(d)}
+              className={`cal-day${d === selected ? ' is-selected' : ''}${d === today ? ' is-today' : ''}${closed ? ' is-closed' : ''}${d < today ? ' is-past' : ''}`}
+              aria-label={`${fmtDateLong(d)}${closed ? ', fechado' : ''}${list.length ? `, ${list.length} ${list.length === 1 ? 'atendimento' : 'atendimentos'}` : ''}`}
+              aria-pressed={d === selected}>
+              <b>{Number(d.slice(8))}</b>
+              <i className={pending ? 'warn' : list.length ? 'on' : ''} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="cal-legend">
+        <span><i className="on" />Com atendimento</span>
+        <span><i className="warn" />Aguardando confirmação</span>
+        <span><em>12</em>Não atende</span>
+      </div>
+    </div>
+  );
+}
 
 function DayStrip({ days, selected, today, appts, hours, exceptions, onSelect }: {
   days: string[]; selected: string; today: string; appts: Appointment[]; hours: WeeklyHour[]; exceptions: DateException[]; onSelect: (d: string) => void;
@@ -168,21 +258,12 @@ function DayStrip({ days, selected, today, appts, hours, exceptions, onSelect }:
     box.scrollTo({ left, behavior: first.current ? 'auto' : 'smooth' });
     first.current = false;
   }, [selected, days.length]);
-  const month = monthName(Number(selected.slice(5, 7)));
 
   return (
     <>
-      <div className="month-row">
-        <label className="month-btn">
-          {month[0].toUpperCase() + month.slice(1)} {selected.slice(0, 4) !== today.slice(0, 4) && selected.slice(0, 4)} <Icon name="down" size={16} />
-          <input type="date" value={selected} onChange={(e) => e.target.value && onSelect(e.target.value)} aria-label="Escolher data" />
-        </label>
-      </div>
       <div className="days" ref={ref}>
         {days.map((d) => {
-          const list = appts.filter((a) => a.date === d && a.status !== 'cancelled' && a.status !== 'expired');
-          const closed = hours.length > 0 && !dayWindow(d, hours, exceptions) && list.length === 0;
-          const pending = list.some((a) => a.status === 'pending');
+          const { list, closed, pending } = dayInfo(d, appts, hours, exceptions);
           return (
             <button key={d} type="button" onClick={() => onSelect(d)}
               className={`day${d === selected ? ' is-selected' : ''}${closed ? ' is-closed' : ''}`}

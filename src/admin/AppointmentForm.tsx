@@ -7,10 +7,12 @@ import { useAdmin } from './context';
 import { Avatar, bumpData, confirmDialog, Icon, Money, Sheet, toast } from './ui';
 
 /** Novo agendamento (lançado pela Amanda) ou remarcação de um existente. */
-export default function AppointmentForm({ appt, defaultDate, defaultTime, onClose, onSaved }: {
+export default function AppointmentForm({ appt, defaultDate, defaultTime, defaultClientId, onClose, onSaved }: {
   appt?: Appointment;
   defaultDate?: string;
   defaultTime?: string;
+  /** aberto pela ficha da cliente ("Agendar"): já vem com ela escolhida */
+  defaultClientId?: number;
   onClose: () => void;
   onSaved?: (a: Appointment, moved: boolean) => void;
 }) {
@@ -27,6 +29,11 @@ export default function AppointmentForm({ appt, defaultDate, defaultTime, onClos
   const [showAll, setShowAll] = useState(false);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!defaultClientId || editing) return;
+    api<Client>(`/api/admin/clients/${defaultClientId}`).then((c) => setClient({ id: c.id, name: c.name, phone: c.phone })).catch(() => {});
+  }, [defaultClientId, editing]);
 
   useEffect(() => {
     if (editing || client || name.trim().length < 2) { setSuggestions([]); return; }

@@ -56,7 +56,10 @@ export default function SettingsSection() {
 
   return (
     <div className="page">
-      <PageHead title={TITLES[section] ?? 'Ajustes'} onBack={() => navigate('/admin/mais')} backLabel="Mais" />
+      {/* O registro abre a partir de "Senha e segurança"; voltar leva para lá. */}
+      <PageHead title={TITLES[section] ?? 'Ajustes'}
+        onBack={() => navigate(section === 'registro' ? '/admin/ajustes/conta' : '/admin/mais')}
+        backLabel={section === 'registro' ? 'Segurança' : 'Mais'} />
       {body ?? <Empty title="Página não encontrada" />}
     </div>
   );
@@ -458,6 +461,7 @@ const EVENT_LABEL: Record<string, [string, IconName, string]> = {
   gallery_updated: ['Foto da galeria alterada', 'image', ''],
   gallery_removed: ['Foto removida da galeria', 'trash', 'warn'],
   client_updated: ['Cliente alterada', 'users', ''],
+  client_deleted: ['Cliente excluída (dados apagados)', 'trash', 'bad'],
   expense_created: ['Despesa lançada', 'wallet', ''],
   expense_updated: ['Despesa alterada', 'wallet', 'warn'],
   expense_deleted: ['Despesa excluída', 'trash', 'bad'],
@@ -548,14 +552,6 @@ function Security() {
           </span>
           <span className="switch" aria-hidden><input type="checkbox" readOnly checked={!!info?.geo.enabled} tabIndex={-1} /><span /></span>
         </button>
-        <button type="button" className="row-item" onClick={() => navigate('/admin/ajustes/registro')}>
-          <span className={`menu-icon${alerts ? ' bad' : ''}`}><Icon name="clock" size={19} /></span>
-          <span className="grow">
-            <span className="row-title">Registro de atividades</span>
-            <small>{alerts ? `${alerts} alerta${alerts > 1 ? 's' : ''} nas últimas 24h` : 'Acessos, alterações e alertas'}</small>
-          </span>
-          <Icon name="right" size={18} className="chev" />
-        </button>
       </div>
 
       {info && info.ip_blocks.length > 0 && (
@@ -591,10 +587,15 @@ function Security() {
         ))}
       </div>
 
+      {/* Único lugar do registro: as 3 últimas aqui e o registro completo a um toque. */}
       <div className="sec-head"><h3>Atividade recente</h3></div>
-      {info && info.events.length === 0 ? <p className="hint">Nenhuma atividade ainda.</p> : (
+      {alerts > 0 && (
+        <p className="callout danger"><Icon name="alert" size={18} /> {alerts} alerta{alerts > 1 ? 's' : ''} nas últimas 24h. Confira no registro completo.</p>
+      )}
+      {info && info.events.length === 0 && <p className="hint">Nenhum acesso registrado ainda.</p>}
+      {(
         <div className="rows">
-          {info?.events.map((e, i) => {
+          {info?.events.slice(0, 3).map((e, i) => {
             const [label, icon, tone] = EVENT_LABEL[e.type] ?? [e.type, 'shield' as IconName, ''];
             return (
               <div key={i} className="row-item">
@@ -604,6 +605,11 @@ function Security() {
               </div>
             );
           })}
+          <button type="button" className="row-item" onClick={() => navigate('/admin/ajustes/registro')}>
+            <span className="menu-icon"><Icon name="clock" size={18} /></span>
+            <span className="grow"><span className="row-title">Ver registro completo</span><small>Acessos, alterações e alertas</small></span>
+            <Icon name="right" size={18} className="chev" />
+          </button>
         </div>
       )}
 

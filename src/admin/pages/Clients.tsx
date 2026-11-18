@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { firstName, fmtDateBR, fmtDayMonth, fmtPhone } from '../../../shared/format';
-import { daysBetween } from '../../../shared/time';
-import { type Appointment, type Client } from '../../../shared/types';
+import { addDays, daysBetween } from '../../../shared/time';
+import { type Appointment, type Client, type ClientHabits } from '../../../shared/types';
 import { api, errorMessage } from '../../lib/api';
 import { maskPhone, waLink } from '../../lib/phone';
 import { useApptActions } from '../actions';
 import { useAdmin } from '../context';
-import { Avatar, bumpData, Empty, Icon, Loading, Money, PageHead, SecHead, Sheet, StatusBadge, toast, useDataVersion } from '../ui';
+import { Avatar, bumpData, confirmDialog, Empty, Icon, Loading, Money, PageHead, SecHead, Sheet, StatusBadge, toast, useDataVersion } from '../ui';
 
 export default function Clients() {
   const { settings, today } = useAdmin();
@@ -84,13 +84,14 @@ export default function Clients() {
 function ClientSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const { today } = useAdmin();
   const act = useApptActions();
-  const [c, setC] = useState<(Client & { history: Appointment[] }) | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [c, setC] = useState<(Client & { history: Appointment[]; habits: ClientHabits }) | null>(null);
   const [form, setForm] = useState({ name: '', phone: '', notes: '' });
   const [editing, setEditing] = useState(false);
   const version = useDataVersion();
 
   useEffect(() => {
-    api<Client & { history: Appointment[] }>(`/api/admin/clients/${id}`).then((r) => {
+    api<Client & { history: Appointment[]; habits: ClientHabits }>(`/api/admin/clients/${id}`).then((r) => {
       setC(r);
       setForm({ name: r.name, phone: maskPhone(r.phone), notes: r.notes });
     }).catch((e) => { toast(errorMessage(e), 'error'); onClose(); });
@@ -105,8 +106,34 @@ function ClientSheet({ id, onClose }: { id: number; onClose: () => void }) {
     } catch (e) { toast(errorMessage(e), 'error'); }
   }
 
+  /** Abre o novo agendamento já com esta cliente escolhida (a ficha continua aberta por baixo). */
+  function schedule() {
+    params.set('novo', '1');
+    params.set('cliente', String(id));
+    setParams(params);
+  }
+
+  async function remove() {
+    if (!c) return;
+    const ok = await confirmDialog(`Excluir ${firstName(c.name)}?`, {
+      text: 'Nome, WhatsApp e observações são apagados de vez. Os atendimentos continuam no financeiro, só com o valor, como “Cliente excluída”. Use quando a cliente pedir para ter os dados apagados. Não dá para desfazer.',
+      ok: 'Excluir cliente',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api(`/api/admin/clients/${id}`, { method: 'DELETE' });
+      toast('Cliente excluída');
+      bumpData();
+      onClose();
+    } catch (e) { toast(errorMessage(e), 'error'); }
+  }
+
   if (!c) return <Sheet onClose={onClose}><Loading /></Sheet>;
   const since = c.last_visit ? daysBetween(c.last_visit, today) : null;
+  const h = c.habits;
+  // Quando deve voltar: última visita + intervalo de costume (só se não tiver horário marcado).
+  const due = h.every_days && c.last_visit && !c.next_visit ? addDays(c.last_visit, h.every_days) : null;
 
   if (editing) {
     return (
@@ -139,6 +166,34 @@ function ClientSheet({ id, onClose }: { id: number; onClose: () => void }) {
 
       {c.next_visit && <p className="callout soft"><Icon name="calendar" size={18} /> Próximo horário em {fmtDateBR(c.next_visit)}</p>}
 
+      <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 14 }} onClick={schedule}>
+        <Icon name="calendar" size={18} /> Agendar para {firstName(c.name)}
+      </button>
+
+      {/* "Mais faz" só a partir de 2 vezes: com 1 de cada, não há preferência. */}
+      {((h.top_service && h.top_count >= 2) || h.every_days || h.cancelled > 0 || h.expired > 0) && (
+        <div className="habits surface">
+          {h.top_service && h.top_count >= 2 && (
+            <div><Icon name="scissors" size={16} /><span>Mais faz <b>{h.top_service}</b> ({h.top_count}×)</span></div>
+          )}
+          {h.every_days && (
+            <div>
+              <Icon name="clock" size={16} />
+              <span>
+                Costuma voltar a cada <b>{h.every_days} {h.every_days === 1 ? 'dia' : 'dias'}</b>
+                {due && <> · {due < today ? <>já passou da hora (<span className="num">{fmtDayMonth(due)}</span>)</> : <>deve voltar por volta de <span className="num">{fmtDayMonth(due)}</span></>}</>}
+              </span>
+            </div>
+          )}
+          {(h.cancelled > 0 || h.expired > 0) && (
+            <div>
+              <Icon name="alert" size={16} />
+              <span>{[h.cancelled ? `Cancelou ${h.cancelled}×` : '', h.expired ? `não confirmou ${h.expired}×` : ''].filter(Boolean).join(' · ').replace(/^n/, 'N')}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       <button type="button" className="note-card surface" onClick={() => setEditing(true)}>
         <Icon name="pencil" size={16} />
         {c.notes ? <span><b>{c.notes}</b></span> : <span>Adicionar observação (preferências, alergias…)</span>}
@@ -159,6 +214,9 @@ function ClientSheet({ id, onClose }: { id: number; onClose: () => void }) {
         </div>
       )}
       <p className="facts">Cliente desde {new Date(c.created_at).toLocaleDateString('pt-BR')}</p>
+      <button type="button" className="text-btn danger" style={{ margin: '8px auto 0', display: 'flex' }} onClick={remove}>
+        <Icon name="trash" size={16} /> Excluir cliente
+      </button>
     </Sheet>
   );
 }

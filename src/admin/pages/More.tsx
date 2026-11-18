@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { api } from '../../lib/api';
 import { Icon, PageHead, SecHead, toast } from '../ui';
 
 type IconName = Parameters<typeof Icon>[0]['name'];
@@ -25,14 +27,23 @@ const GROUPS: { title: string; items: { to: string; icon: IconName; label: strin
     items: [
       { to: '/admin/ajustes/negocio', icon: 'sparkle', label: 'Seu negócio', sub: 'Endereço, WhatsApp e Instagram' },
       { to: '/admin/ajustes/clientes-despesas', icon: 'users', label: 'Clientes e despesas', sub: 'Clientes sumidas e categorias' },
-      { to: '/admin/ajustes/conta', icon: 'shield', label: 'Senha e segurança', sub: 'Senha, aparelhos e restrição por país' },
-      { to: '/admin/ajustes/registro', icon: 'clock', label: 'Registro de atividades', sub: 'Acessos, alterações e alertas' },
+      // O registro de atividades fica dentro de "Senha e segurança" (um lugar só).
+      { to: '/admin/ajustes/conta', icon: 'shield', label: 'Senha e segurança', sub: 'Senha, aparelhos e registro de atividades' },
     ],
   },
 ];
 
+const ALERT_TYPES = ['new_country', 'geo_blocked', 'distributed_attack', 'ip_blocked'];
+
 export default function More() {
   const site = location.origin;
+  // Alertas das últimas 24h aparecem no próprio item, para não passarem despercebidos.
+  const [alerts, setAlerts] = useState(0);
+  useEffect(() => {
+    api<{ events: { type: string; at: number }[] }>('/api/admin/settings/security')
+      .then((r) => setAlerts(r.events.filter((e) => e.at > Date.now() - 86400_000 && ALERT_TYPES.includes(e.type)).length))
+      .catch(() => {});
+  }, []);
   return (
     <div className="page">
       <PageHead title="Mais" />
@@ -52,13 +63,19 @@ export default function More() {
         <div key={g.title}>
           <SecHead title={g.title} />
           <div className="rows">
-            {g.items.map((it) => (
+            {g.items.map((it) => {
+              const alert = it.to === '/admin/ajustes/conta' && alerts > 0;
+              return (
               <Link key={it.to} to={it.to} className="row-item">
-                <span className="menu-icon"><Icon name={it.icon} size={19} /></span>
-                <span className="grow"><span className="row-title">{it.label}</span><small>{it.sub}</small></span>
+                <span className={`menu-icon${alert ? ' bad' : ''}`}><Icon name={alert ? 'alert' : it.icon} size={19} /></span>
+                <span className="grow">
+                  <span className="row-title">{it.label}</span>
+                  <small className={alert ? 'danger-text' : undefined}>{alert ? `${alerts} alerta${alerts > 1 ? 's' : ''} nas últimas 24h · toque para ver` : it.sub}</small>
+                </span>
                 <Icon name="right" size={18} className="chev" />
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       ))}
