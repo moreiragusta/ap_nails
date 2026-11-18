@@ -72,15 +72,25 @@ export default function Finance() {
   const [period, setPeriod] = useState<Period>('month');
   const [anchor, setAnchor] = useState(today);
   const [custom, setCustom] = useState({ from: startOfMonth(today), to: today });
-  const [data, setData] = useState<Report | null>(null);
+  const [loaded, setData] = useState<Report | null>(null);
   const [sheet, setSheet] = useState<'history' | 'services' | 'expenses' | Expense | 'new-expense' | null>(null);
   const version = useDataVersion();
   const r = rangeFor(period, anchor, custom);
 
+  const url = `/api/admin/finance?from=${r.from}&to=${r.to}&cmp_from=${r.cmpFrom}&cmp_to=${r.cmpTo}`;
+  // Guarda junto com os números o período a que eles pertencem: ao trocar de mês/ano,
+  // os do período anterior não aparecem como se fossem do novo.
+  const [loadedUrl, setLoadedUrl] = useState('');
   useEffect(() => {
-    api<Report>(`/api/admin/finance?from=${r.from}&to=${r.to}&cmp_from=${r.cmpFrom}&cmp_to=${r.cmpTo}`)
-      .then(setData).catch((e) => toast(errorMessage(e), 'error'));
-  }, [r.from, r.to, r.cmpFrom, r.cmpTo, version]);
+    let current = true;
+    api<Report>(url)
+      .then((d) => { if (current) { setData(d); setLoadedUrl(url); } })
+      .catch((e) => { if (current) toast(errorMessage(e), 'error'); });
+    return () => { current = false; };
+  }, [url, version]);
+  // Enquanto o período novo carrega, mostra "carregando" em vez dos números antigos.
+  // (Ao só atualizar o mesmo período, os números atuais continuam na tela.)
+  const data = loaded && loadedUrl === url ? loaded : null;
 
   // Meses (e semanas/anos) seguintes ficam livres: mostram o que já está agendado.
   const shift = (dir: 1 | -1) => setAnchor(period === 'week' ? addDays(anchor, 7 * dir) : period === 'month' ? addMonths(anchor, dir) : `${Number(anchor.slice(0, 4)) + dir}${anchor.slice(4)}`);

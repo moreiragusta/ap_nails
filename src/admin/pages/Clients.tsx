@@ -18,14 +18,21 @@ export default function Clients() {
   const version = useDataVersion();
   const openId = Number(params.get('client')) || null;
 
+  // Ao trocar Todas/Sumidas, a lista antiga sai na hora (senão aparece com os botões
+  // do outro filtro até a resposta chegar).
+  useEffect(() => { setList(null); }, [filter]);
   useEffect(() => {
+    // Resposta de uma busca que já foi trocada por outra é descartada.
+    let current = true;
     const t = setTimeout(() => {
       const qs = new URLSearchParams();
       if (q.trim()) qs.set('q', q.trim());
       if (filter === 'missing') qs.set('filter', 'missing');
-      api<Client[]>(`/api/admin/clients?${qs}`).then(setList).catch(() => setList([]));
+      api<Client[]>(`/api/admin/clients?${qs}`)
+        .then((r) => { if (current) setList(r); })
+        .catch(() => { if (current) setList([]); });
     }, q ? 250 : 0);
-    return () => clearTimeout(t);
+    return () => { current = false; clearTimeout(t); };
   }, [q, filter, version]);
 
   const open = (id: number | null) => {

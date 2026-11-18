@@ -52,10 +52,14 @@ export default function Agenda() {
   useEffect(() => { api<Attention>('/api/admin/appointments/attention').then(setAtt).catch(() => {}); }, [version]);
   useEffect(() => { api<WeeklyHour[]>('/api/admin/settings/hours').then(setHours).catch(() => {}); }, [version]);
   useEffect(() => {
+    // Ao trocar de mês rápido, a resposta de um mês que já saiu da tela é descartada.
+    let current = true;
     Promise.all([
       api<Appointment[]>(`/api/admin/appointments?from=${rangeFrom}&to=${rangeTo}`),
       api<DateException[]>(`/api/admin/settings/exceptions?from=${rangeFrom}&to=${rangeTo}`),
-    ]).then(([a, ex]) => { setAppts(a); setExceptions(ex); }).catch(() => setAppts([]));
+    ]).then(([a, ex]) => { if (current) { setAppts(a); setExceptions(ex); } })
+      .catch(() => { if (current) setAppts([]); });
+    return () => { current = false; };
   }, [rangeFrom, rangeTo, version]);
   useEffect(() => { setShowInactive(false); }, [date]);
 
