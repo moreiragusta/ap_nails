@@ -39,6 +39,16 @@ export function geoOf(c: Ctx): Geo {
 /** Fora do localhost, todo acesso sem HTTPS é redirecionado (GET) ou recusado (demais métodos). */
 export const requireHttps: MiddlewareHandler<AppEnv> = async (c, next) => {
   const url = new URL(c.req.url);
+  // Endereço oficial: o *.workers.dev antigo e o www levam ao domínio da cliente.
+  // Não mexe no ambiente de teste (…-staging.…workers.dev) nem no localhost.
+  const canonical = c.env.CANONICAL_HOST;
+  const host = url.hostname;
+  if (canonical && host !== canonical && !isLocal(c) && !host.includes('staging')
+    && (host.endsWith('.workers.dev') || host === `www.${canonical}`)) {
+    const target = `https://${canonical}${url.pathname}${url.search}`;
+    // GET/HEAD: 301 (permanente). Outros métodos: 308 mantém o método e o corpo.
+    return new Response(null, { status: c.req.method === 'GET' || c.req.method === 'HEAD' ? 301 : 308, headers: { Location: target } });
+  }
   if (url.protocol === 'https:' || isLocal(c)) return next();
   if (c.req.method === 'GET' || c.req.method === 'HEAD') {
     const target = `https://${url.host}${url.pathname}${url.search}`;

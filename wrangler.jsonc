@@ -29,7 +29,18 @@
     // A cada 15 min: alerta de 3h, expiração de 48h e aviso de lembretes
     "crons": ["*/15 * * * *"]
   },
+  // Domínio da cliente (ligado também no painel da Cloudflare). Registrado aqui para o
+  // `npm run deploy` nunca desfazer a ligação. O endereço *.workers.dev continua ativo
+  // só para redirecionar para o domínio (ver CANONICAL_HOST).
+  "routes": [
+    { "pattern": "apnails.com.br", "custom_domain": true },
+    { "pattern": "www.apnails.com.br", "custom_domain": true }
+  ],
+  // Mantém o endereço antigo no ar, só para redirecionar (links e app antigos).
+  "workers_dev": true,
   "vars": {
+    // Endereço oficial: o *.workers.dev e o www redirecionam para cá (301).
+    "CANONICAL_HOST": "apnails.com.br",
     "BUSINESS_TZ": "America/Sao_Paulo",
     "VAPID_SUBJECT": "mailto:nukkitech@gmail.com",
     "VAPID_PUBLIC_KEY": "BGz_3uGmhGTIQwE5T1UEyd0Ee3pM2JgKc4QnUO62NZZ9WNaY7kX14rFKbIUL8YHf-pWYGLwre38o6iX0nIjPaFs",
@@ -43,6 +54,10 @@
     // Banco, fotos e chaves próprios: nada aqui toca os dados da produção.
     // Publicar: npm run deploy:staging  ·  Migrar: npm run db:migrate:staging
     "staging": {
+      // IMPORTANTE: as rotas são herdadas da produção. Vazio = o teste NUNCA pega o domínio
+      // da cliente; ele fica só em ap-nails-staging.nukkitech.workers.dev (sem redirecionar).
+      "routes": [],
+      "workers_dev": true,
       "d1_databases": [
         {
           "binding": "DB",

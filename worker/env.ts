@@ -12,6 +12,8 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   /** Segredo do Turnstile (wrangler secret put TURNSTILE_SECRET_KEY). */
   TURNSTILE_SECRET_KEY?: string;
+  /** Domínio oficial (ex.: apnails.com.br). O *.workers.dev e o www redirecionam para ele. */
+  CANONICAL_HOST?: string;
 }
 
 export type AppEnv = { Bindings: Env; Variables: { sessionId: number } };

@@ -429,7 +429,9 @@
 .hs-4 { bottom: 18%; left: 20%; animation-delay: 3.1s; }
 .hs-5 { bottom: 26%; right: 22%; animation-delay: 1.8s; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.6) rotate(0deg); } 50% { opacity: .9; transform: scale(1) rotate(45deg); } }
-.hero-logo { animation: hero-in 1s cubic-bezier(.2, .8, .2, 1) both; }
+/* A entrada anima o conjunto (logo + lente do nome): animando só a imagem, a lente
+   realçava o fundo enquanto a logo ainda estava transparente (faixa avermelhada). */
+.hero-logo-wrap { animation: hero-in 1s cubic-bezier(.2, .8, .2, 1) both; }
 .hero-headline { animation: hero-in 1s .15s cubic-bezier(.2, .8, .2, 1) both; }
 .hero-cta, .hero .ornament-divider { animation: hero-in 1s .3s cubic-bezier(.2, .8, .2, 1) both; }
 .hero-sub { animation: hero-in 1s .45s cubic-bezier(.2, .8, .2, 1) both; }
@@ -449,7 +451,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
   .hero-sparkles, .landing .btn-shine::before, .fab-book::after { display: none; }
-  .hero-logo, .hero-headline, .hero-cta, .hero .ornament-divider, .hero-sub { animation: none; }
+  .hero-logo-wrap, .hero-headline, .hero-cta, .hero .ornament-divider, .hero-sub { animation: none; }
   .fab-book { transition: opacity .2s; }
 }
 

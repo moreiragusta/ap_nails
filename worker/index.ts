@@ -102,7 +102,16 @@ app.route('/api/admin', admin);
 app.all('/api/*', (c) => c.json({ error: 'Rota não encontrada.' }, 404));
 
 // Páginas e arquivos do site (depois do requireHttps)
-app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+app.all('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  // Arquivo de uma versão anterior (/assets/…-hash.js|css) que não existe mais: o "fallback"
+  // de página única devolveria o HTML no lugar, e o navegador quebraria tentando usá-lo
+  // como script/estilo. Respondendo 404, o site percebe e recarrega a versão nova.
+  if (new URL(c.req.url).pathname.startsWith('/assets/') && res.headers.get('content-type')?.includes('text/html')) {
+    return c.text('Arquivo não encontrado', 404, { 'Cache-Control': 'no-store' });
+  }
+  return res;
+});
 
 export default {
   fetch: app.fetch,

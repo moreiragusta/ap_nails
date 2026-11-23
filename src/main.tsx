@@ -15,6 +15,22 @@ if (location.pathname.startsWith('/admin')) {
 // O painel é carregado à parte: a landing fica leve para as clientes.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
+// Depois de uma publicação, uma aba aberta pode pedir um pedaço da versão anterior que
+// não existe mais. Em vez de travar, recarrega uma vez para pegar a versão nova.
+const RELOAD_KEY = 'apn_reloaded_for_update';
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    if (sessionStorage.getItem(RELOAD_KEY)) return; // já tentou: não entra em ciclo
+    sessionStorage.setItem(RELOAD_KEY, '1');
+  } catch { /* sem armazenamento: recarrega mesmo assim */ }
+  e.preventDefault();
+  location.reload();
+});
+window.addEventListener('load', () => {
+  // Carregou certo: libera uma nova recarga automática numa próxima publicação.
+  setTimeout(() => { try { sessionStorage.removeItem(RELOAD_KEY); } catch { /* ok */ } }, 10_000);
+});
+
 // Ambiente de teste (ap-nails-staging…): faixa fixa para não confundir com o site real.
 const isStaging = location.hostname.includes('staging');
 if (isStaging) {
