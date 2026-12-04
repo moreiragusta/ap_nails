@@ -1,5 +1,7 @@
 # AP Nails — Documento de continuidade
 
+> **Comece por [`COMECE-AQUI.md`](COMECE-AQUI.md)** (atualizado em 04/12/2026). Este arquivo é o histórico detalhado até 19/11; partes dele (endereço do site, migrações na produção, branches) estão desatualizadas.
+
 Este documento reúne tudo o que foi feito no projeto até 16/11/2026, as decisões tomadas e o que falta fazer. O objetivo é permitir continuar o trabalho em outra máquina (ou com outra pessoa ou outro assistente) sem precisar do histórico das conversas.
 
 O `README.md` continua sendo o manual de uso: como rodar, publicar e manter. Este arquivo é o **contexto**: por que as coisas são como são, o estado atual e os próximos passos.
