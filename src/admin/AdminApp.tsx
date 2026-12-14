@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router';
-import type { Service, Settings } from '../../shared/types';
+import type { Professional, Service, Settings } from '../../shared/types';
 import { api, ApiError } from '../lib/api';
 import { registerSW } from '../lib/push';
 import './admin.css';
@@ -17,7 +17,7 @@ import Gallery from './pages/Gallery';
 import SettingsSection from './pages/Settings';
 import { GlobalLayers, Icon } from './ui';
 
-interface Me { today: string; settings: Settings }
+interface Me { today: string; settings: Settings; professionals?: Professional[] }
 
 export default function AdminApp() {
   const [state, setState] = useState<'loading' | 'login' | 'ready' | 'error'>('loading');
@@ -31,6 +31,7 @@ export default function AdminApp() {
     try {
       const m = await api<Me>('/api/admin/me');
       setMe(m);
+      document.title = `${m.settings.business_name} · Painel`;
       setServices(await api<Service[]>('/api/admin/services'));
       setState('ready');
       registerSW();
@@ -40,7 +41,7 @@ export default function AdminApp() {
   }, []);
 
   useEffect(() => {
-    document.title = 'AP Nails · Painel';
+    document.title = 'Painel';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#FAF6F2');
     load();
     const onUnauthorized = () => setState('login');
@@ -87,6 +88,7 @@ export default function AdminApp() {
     <AdminContext.Provider value={{
       today: me.today,
       settings: me.settings,
+      professionals: me.professionals ?? [],
       setSettings: (s) => setMe((m) => (m ? { ...m, settings: s } : m)),
       services,
       reloadServices: async () => setServices(await api<Service[]>('/api/admin/services')),

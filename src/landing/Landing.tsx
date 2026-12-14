@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { firstName, fmtDuration, fmtMoney, fmtPhone } from '../../shared/format';
-import type { Service, WeeklyHour } from '../../shared/types';
+import type { Professional, Service, WeeklyHour } from '../../shared/types';
 import { api } from '../lib/api';
 import { waLink } from '../lib/phone';
+import { photoSrc } from '../lib/photo';
 import BookingSheet from './BookingSheet';
 import { comboSavings } from './combos';
 import { content } from './content';
@@ -21,6 +22,8 @@ interface Catalog {
   weekly: WeeklyHour[];
   /** Fotos da galeria cadastradas no painel; null = usar as fotos fixas do site. */
   gallery: { src: string; alt: string }[] | null;
+  /** Equipe (só quando há mais de um profissional). */
+  professionals?: Professional[];
   turnstile_site_key: string | null;
 }
 
@@ -47,7 +50,7 @@ function groupHours(weekly: WeeklyHour[]) {
 }
 
 /** Cores do fundo de cada seção (as ondas do topo usam a mesma cor). */
-const BG = { cream: '#fbf6f3', blush: '#f5e8e3', rose: '#9e6258' };
+const BG = { cream: 'var(--cream)', blush: 'var(--rose-100)', rose: 'var(--rose-600)' };
 
 export default function Landing() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -83,11 +86,12 @@ export default function Landing() {
   const aboutParagraphs = b?.about_text?.trim()
     ? b.about_text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
     : content.about.paragraphs.map((p) => p.replace('{nome}', ownerFirst));
-  const aboutPhoto = b?.about_photo_key ? `/photos/${b.about_photo_key}` : content.about.photo;
+  const aboutPhoto = b?.about_photo_key ? photoSrc(b.about_photo_key) : content.about.photo;
   const mapsQuery = b?.address ? encodeURIComponent(b.address) : '';
   // Galeria do painel; se a API falhar (ou ainda não tiver galeria), as fotos fixas do site.
   const gallery = catalog?.gallery ?? (catalog || failed ? content.gallery : []);
   const services = catalog?.services ?? [];
+  const team = catalog?.professionals ?? [];
   const singles = services.filter((s) => !s.is_combo);
   const combos = services.filter((s) => s.is_combo);
   const book = (service: Service | null = null) => setBooking({ service });
@@ -96,7 +100,7 @@ export default function Landing() {
   const showing = !singles.length ? 'combo' : !combos.length ? 'single' : svcTab;
   const showFab = pastHero && !footerInView && !booking;
 
-  useReveal([catalog, gallery.length, showing]);
+  useReveal([catalog, gallery.length, showing, team.length]);
 
   return (
     <div className="landing">
@@ -106,9 +110,14 @@ export default function Landing() {
         <div className="hero-sparkles" aria-hidden="true">
           {[0, 1, 2, 3, 4, 5].map((i) => <Sparkle key={i} size={[10, 7, 12, 8, 9, 6][i]} className={`hs hs-${i}`} />)}
         </div>
-        <div className="hero-logo-wrap">
-          <img className="hero-logo" src={content.logo} alt={`${b?.business_name ?? 'AP Nails'} — ${content.ownerFullName}`} />
-        </div>
+        {content.logo ? (
+          <div className="hero-logo-wrap">
+            <img className="hero-logo" src={content.logo} alt={`${b?.business_name ?? 'AP Nails'} — ${content.ownerFullName}`} />
+          </div>
+        ) : (
+          // Sem logo em imagem: o nome do negócio em letras, no estilo da marca.
+          <h1 className="hero-wordmark">{b?.business_name ?? ' '}</h1>
+        )}
         <p className="hero-headline">{content.headline}</p>
         <Divider icon="heart" />
         <button type="button" className="btn btn-gold btn-shine hero-cta" onClick={() => book()}>
@@ -230,6 +239,17 @@ export default function Landing() {
             {aboutParagraphs.map((p) => <p key={p}>{p}</p>)}
           </div>
         </div>
+        {/* Equipe: só quando mais de um profissional atende. */}
+        {team.length > 1 && (
+          <div className="team">
+            {team.map((p, i) => (
+              <figure key={p.id} className="team-card" data-reveal style={{ '--d': `${i * 80}ms`, '--pro': p.color } as React.CSSProperties}>
+                <span className="team-photo">{p.photo_url ? <img src={p.photo_url} alt="" loading="lazy" /> : firstName(p.name)[0]}</span>
+                <figcaption><strong>{p.name}</strong><span>{p.role}</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ------------------------------------------------ localização */}
@@ -299,6 +319,7 @@ export default function Landing() {
         <BookingSheet
           initialService={booking.service}
           services={services}
+          professionals={team.length > 1 ? team : []}
           ownerName={ownerFirst}
           whatsapp={whatsapp}
           turnstileKey={catalog?.turnstile_site_key ?? null}

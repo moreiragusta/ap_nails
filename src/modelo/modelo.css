@@ -1,0 +1,115 @@
+/* ============================================================
+   Mostruário (modelo): moldura + cores que no site são fixas.
+   As cores de cada ramo chegam por variáveis (boot.tsx → applyTheme).
+   ============================================================ */
+
+/* ---------- cores fixas do site, agora seguindo o tema do ramo */
+.landing .hero { background: radial-gradient(120% 80% at 50% 28%, var(--rose-500) 0%, var(--rose-600) 30%, var(--rose-700) 72%, var(--rose-900) 100%); }
+.section-rose { background: linear-gradient(180deg, var(--rose-600) 0%, var(--rose-700) 100%); }
+.footer { background: radial-gradient(120% 90% at 50% 0%, var(--rose-600) 0%, var(--rose-800) 70%, var(--rose-950) 100%); }
+#wave-gold stop { stop-color: var(--gold-300); }
+#wave-gold stop[offset="0.5"] { stop-color: var(--gold-500); }
+.bk-ticket, .bk-summary { background: linear-gradient(135deg, var(--cream), var(--rose-100)); }
+.landing .field input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--rose-600) 18%, transparent); }
+.sort-bar { background: color-mix(in srgb, var(--ivory) 96%, transparent); }
+/* Ícone do painel: a inicial do negócio no lugar da marca. */
+.mono {
+  display: grid; place-items: center; background: var(--mauve); color: var(--gold);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--gold);
+}
+.mono::after { content: var(--initial); font: 600 20px var(--serif); }
+.login-card .mono::after, .boot .mono::after { font-size: 34px; }
+
+/* ---------- faixa do modelo (no fluxo da página: não cobre nada) */
+.mdl-bar {
+  position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; background: #1f2a37; color: #e8edf3;
+  font: 500 14px/1.2 'Jost', system-ui, sans-serif;
+}
+.mdl-ramo {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px 0 6px;
+  border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.mdl-tag { padding: 3px 8px; border-radius: 99px; background: #d6b46a; color: #1f2a37; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.mdl-ramo-name { font-weight: 600; }
+.mdl-note { flex: 1; min-width: 0; font-size: 13px; color: #aab6c4; }
+.mdl-switch, .mdl-cta {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13.5px 'Jost', system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.mdl-switch { border: 1px solid rgba(255, 255, 255, .3); background: transparent; color: #fff; }
+.mdl-cta { border: 0; background: #d6b46a; color: #1f2a37; }
+@media (max-width: 520px) {
+  .mdl-note { order: 9; flex-basis: 100%; text-align: center; font-size: 12px; }
+  .mdl-bar { justify-content: space-between; }
+  .mdl-switch, .mdl-cta { padding: 0 11px; font-size: 13px; }
+}
+
+/* ---------- menu de ramos */
+.mdl-menu-backdrop, .mdl-modal-backdrop {
+  position: fixed; inset: 0; z-index: 20000; background: rgba(15, 20, 28, .45); display: flex;
+}
+.mdl-menu-backdrop { align-items: flex-start; justify-content: flex-start; padding: 56px 12px 12px; }
+.mdl-menu {
+  width: min(340px, 100%); padding: 10px; border-radius: 18px; background: #fff; color: #1f2a37;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .3); font-family: 'Jost', system-ui, sans-serif;
+}
+.mdl-menu-title { margin: 4px 8px 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #6b7785; }
+.mdl-menu a {
+  display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; color: inherit; text-decoration: none;
+}
+.mdl-menu a.is-current { background: #eef2f6; }
+.mdl-menu a i { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.mdl-menu a strong { display: block; font-size: 16px; }
+.mdl-menu a small { display: block; font-size: 13.5px; color: #6b7785; }
+.mdl-menu .mdl-menu-all { justify-content: center; margin-top: 4px; font-size: 14px; color: #3a5a80; }
+
+/* ---------- prévia do WhatsApp e avisos */
+.mdl-modal-backdrop { align-items: center; justify-content: center; padding: 20px; }
+.mdl-modal {
+  width: min(400px, 100%); max-height: 90svh; overflow: auto; padding: 18px; border-radius: 22px; background: #fff; color: #1f2a37;
+  font-family: 'Jost', system-ui, sans-serif; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+.mdl-wa-head { display: flex; align-items: center; gap: 12px; margin: -18px -18px 0; padding: 14px 18px; border-radius: 22px 22px 0 0; background: #075e54; color: #fff; }
+.mdl-wa-head small { display: block; opacity: .8; }
+.mdl-wa-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .2); }
+.mdl-wa-chat { margin: 0 -18px; padding: 18px; background: #ece5dd; }
+.mdl-wa-bubble {
+  margin-left: auto; max-width: 88%; padding: 10px 12px; border-radius: 12px 0 12px 12px; background: #dcf8c6;
+  white-space: pre-wrap; font-size: 15px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0, 0, 0, .12);
+}
+.mdl-wa-empty { margin: 0; text-align: center; color: #5b6670; }
+.mdl-modal-note, .mdl-modal-text { margin: 14px 0; font-size: 15px; line-height: 1.5; color: #3d4955; }
+.mdl-modal-text { font-size: 16.5px; color: #1f2a37; }
+.mdl-btn { width: 100%; min-height: 46px; border: 0; border-radius: 999px; background: #1f2a37; color: #fff; font: 600 15px 'Jost', system-ui, sans-serif; cursor: pointer; }
+
+/* ---------- notificação simulada (como chegaria no celular) */
+.mdl-pushes { position: fixed; top: 10px; left: 0; right: 0; z-index: 20001; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 10px; pointer-events: none; }
+.mdl-push {
+  pointer-events: auto; cursor: pointer; display: flex; gap: 12px; width: min(420px, 100%); padding: 12px 14px; border-radius: 18px;
+  background: rgba(250, 250, 252, .97); color: #1f2a37; box-shadow: 0 12px 34px rgba(0, 0, 0, .25);
+  font-family: system-ui, sans-serif; animation: mdl-drop .45s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes mdl-drop { from { transform: translateY(-120%); opacity: 0; } }
+.mdl-push-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--rose-700, #1f2a37); color: #fff; font-weight: 700; }
+.mdl-push-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.mdl-push-text small { color: #6b7785; font-size: 12px; }
+
+/* ---------- página inicial (escolha do ramo) */
+.mdl-home { min-height: 100svh; padding: 48px 20px 32px; background: #141b24; color: #e8edf3; font-family: 'Jost', system-ui, sans-serif; }
+.mdl-home header { max-width: 720px; margin: 0 auto 32px; text-align: center; }
+.mdl-home-brand { margin: 0; font: 600 14px 'Montserrat', system-ui, sans-serif; letter-spacing: .5em; color: #d6b46a; }
+.mdl-home h1 { margin: 10px 0 12px; font: 500 clamp(32px, 7vw, 52px)/1.1 'Playfair Display', Georgia, serif; }
+.mdl-home-lead { margin: 0; font-size: 17px; line-height: 1.6; color: #aab6c4; }
+.mdl-home-grid { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.mdl-home-card {
+  display: block; overflow: hidden; border-radius: 20px; background: #1f2a37; color: inherit; text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.mdl-home-card:hover, .mdl-home-card:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0, 0, 0, .35); }
+.mdl-home-card img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; }
+.mdl-home-info { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px 16px; }
+.mdl-home-info small { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #d6b46a; }
+.mdl-home-info strong { font: 500 22px 'Playfair Display', Georgia, serif; }
+.mdl-home-info span { font-size: 14.5px; color: #aab6c4; }
+.mdl-home footer { margin-top: 32px; text-align: center; font-size: 13px; color: #6b7785; }
+.boot-loading { padding: 40px; text-align: center; font-family: system-ui, sans-serif; color: #6b7785; }

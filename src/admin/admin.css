@@ -729,3 +729,15 @@ body:has(.is-dragging) { user-select: none; -webkit-user-select: none; }
 .price-adjusted .money { font-size: inherit; }
 .hint.center { text-align: center; }
 .cropper-round:disabled { opacity: .4; }
+
+/* ------------------------------------------------ equipe (mais de um profissional) */
+.pro-filter { display: flex; gap: 8px; overflow-x: auto; margin: 12px -20px 2px; padding: 0 20px 2px; scrollbar-width: none; }
+.pro-filter .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.pro-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pro, var(--mauve-2)); flex: none; }
+.blk-pro { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.pro-row .pro-badge {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none;
+  background: var(--pro, var(--mauve)); color: #fff; font-weight: 600;
+}
+.pro-bar { display: block; height: 5px; margin-top: 6px; border-radius: 99px; background: var(--blush); overflow: hidden; }
+.pro-bar i { display: block; height: 100%; border-radius: inherit; background: var(--pro, var(--mauve)); }

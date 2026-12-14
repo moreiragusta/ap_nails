@@ -41,7 +41,10 @@ if (isStaging) {
   document.head.appendChild(robots);
 }
 
-createRoot(document.getElementById('root')!).render(
+// Mostruário de vendas da NUKKI: monta as próprias rotas (/unhas, /barbearia…).
+// No site da cliente __MODELO__ é false e o mostruário nem entra no build.
+if (__MODELO__) import('./modelo/boot').then((m) => m.boot());
+else createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isStaging && (
       <div className="staging-banner" role="status">

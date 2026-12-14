@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtDateLong, fmtDuration, fmtMoney, monthShort, weekdayShort } from '../../shared/format';
-import type { Service } from '../../shared/types';
+import type { Professional, Service } from '../../shared/types';
 import { api, ApiError, errorMessage } from '../lib/api';
 import { isValidPhone, maskPhone, waLink } from '../lib/phone';
 import { Turnstile } from '../lib/turnstile';
@@ -9,7 +9,7 @@ import { content } from './content';
 import { CloseIcon, Sparkle, WhatsAppIcon } from './Ornaments';
 
 interface Day { date: string; slots: string[] }
-interface Booked { id: number; service_name: string; price_cents: number; date: string; start_time: string; end_time: string }
+interface Booked { id: number; service_name: string; price_cents: number; date: string; start_time: string; end_time: string; professional_name?: string | null }
 
 type Step = 'service' | 'when' | 'details' | 'done';
 
@@ -18,9 +18,11 @@ type Step = 'service' | 'when' | 'details' | 'done';
  * Aberto por um cartão de serviço, já começa no "dia e horário";
  * aberto pelo botão do topo ou o flutuante, começa pela escolha do serviço.
  */
-export default function BookingSheet({ initialService, services, ownerName, whatsapp, turnstileKey, onClose }: {
+export default function BookingSheet({ initialService, services, professionals = [], ownerName, whatsapp, turnstileKey, onClose }: {
   initialService: Service | null;
   services: Service[];
+  /** Equipe: com mais de um, a cliente escolhe com quem (ou "sem preferência"). */
+  professionals?: Professional[];
   /** Primeiro nome da profissional (vem do painel). */
   ownerName: string;
   whatsapp: string;
@@ -39,6 +41,9 @@ export default function BookingSheet({ initialService, services, ownerName, what
   const [sending, setSending] = useState(false);
   const [booked, setBooked] = useState<Booked | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  /** Profissional escolhido; null = sem preferência. */
+  const [proId, setProId] = useState<number | null>(null);
+  const proName = (pid: number | null) => professionals.find((p) => p.id === pid)?.name.split(' ')[0];
   const [tsReset, setTsReset] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -49,7 +54,7 @@ export default function BookingSheet({ initialService, services, ownerName, what
   async function loadDays(svc: Service, keepDate?: string | null) {
     setDays(null);
     try {
-      const r = await api<{ days: Day[] }>(`/api/public/availability?service_id=${svc.id}`);
+      const r = await api<{ days: Day[] }>(`/api/public/availability?service_id=${svc.id}${proId ? `&professional_id=${proId}` : ''}`);
       setDays(r.days);
       const keep = keepDate && r.days.find((d) => d.date === keepDate && d.slots.length);
       setDate(keep ? keepDate! : r.days.find((d) => d.slots.length)?.date ?? null);
@@ -59,7 +64,11 @@ export default function BookingSheet({ initialService, services, ownerName, what
     }
   }
 
-  useEffect(() => { if (service) loadDays(service, date); }, [service?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (service) loadDays(service, date); }, [service?.id, proId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Equipe que faz o serviço escolhido (quem não faz não aparece para escolher).
+  const team = professionals.filter((p) => !p.services || (service && p.services.includes(service.id)));
+  useEffect(() => { if (proId && !team.some((p) => p.id === proId)) setProId(null); }, [service?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -96,7 +105,7 @@ export default function BookingSheet({ initialService, services, ownerName, what
     setSending(true);
     try {
       const r = await api<{ appointment: Booked }>('/api/public/book', {
-        body: { service_id: service.id, date, time, name: name.trim(), phone, turnstile: token },
+        body: { service_id: service.id, date, time, name: name.trim(), phone, turnstile: token, ...(proId ? { professional_id: proId } : {}) },
       });
       setBooked(r.appointment);
       setStep('done');
@@ -203,6 +212,22 @@ export default function BookingSheet({ initialService, services, ownerName, what
               );
             })}
 
+            {team.length > 1 && (
+              <>
+                <h3 className="bk-label">Com quem?</h3>
+                <div className="pro-strip">
+                  <button type="button" className={`pro-chip${proId === null ? ' is-selected' : ''}`} onClick={() => { setProId(null); setTime(null); }}>
+                    <span className="pro-avatar any"><Sparkle size={14} /></span>Sem preferência
+                  </button>
+                  {team.map((p) => (
+                    <button key={p.id} type="button" className={`pro-chip${proId === p.id ? ' is-selected' : ''}`}
+                      style={{ '--pro': p.color } as React.CSSProperties} onClick={() => { setProId(p.id); setTime(null); }}>
+                      <span className="pro-avatar">{p.photo_url ? <img src={p.photo_url} alt="" /> : p.name[0]}</span>{p.name.split(' ')[0]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {days === null && <p className="bk-muted">Buscando horários livres…</p>}
             {days && !hasAny && (
               <div className="bk-empty">
@@ -260,7 +285,7 @@ export default function BookingSheet({ initialService, services, ownerName, what
           <form className="bk-body" onSubmit={submit} noValidate>
             <div className="bk-summary">
               <Sparkle size={12} />
-              <span><strong>{fmtDateLong(date)}</strong>, às <strong className="num">{time}</strong></span>
+              <span><strong>{fmtDateLong(date)}</strong>, às <strong className="num">{time}</strong>{proId && <> · com {proName(proId)}</>}</span>
               <button type="button" className="link" onClick={() => setStep('when')}>Alterar</button>
             </div>
             <label className="field">
@@ -297,6 +322,7 @@ export default function BookingSheet({ initialService, services, ownerName, what
               <strong>{booked.service_name}</strong>
               <span>{fmtDateLong(booked.date)}</span>
               <span className="num">{booked.start_time} às {booked.end_time}</span>
+              {booked.professional_name && <span>com {booked.professional_name}</span>}
               <span className="num">{fmtMoney(booked.price_cents)}</span>
             </div>
             <div className="bk-actions stacked">

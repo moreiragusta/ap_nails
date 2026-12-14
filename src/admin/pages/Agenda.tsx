@@ -19,10 +19,16 @@ const MODE_KEY = 'apn_agenda_view';
 const PX_PER_MIN = 1.1;
 
 export default function Agenda() {
-  const { today, settings } = useAdmin();
+  const { today, settings, professionals } = useAdmin();
   const [params, setParams] = useSearchParams();
   const [date, setDate] = useState(today);
-  const [appts, setAppts] = useState<Appointment[] | null>(null);
+  const [allAppts, setAppts] = useState<Appointment[] | null>(null);
+  // Equipe: filtra a agenda por profissional (null = todos).
+  const [proFilter, setProFilter] = useState<number | null>(null);
+  const appts = useMemo(
+    () => (allAppts && proFilter ? allAppts.filter((a) => a.professional_id === proFilter) : allAppts),
+    [allAppts, proFilter],
+  );
   const [att, setAtt] = useState<Attention | null>(null);
   const [hours, setHours] = useState<WeeklyHour[]>([]);
   const [exceptions, setExceptions] = useState<DateException[]>([]);
@@ -131,6 +137,18 @@ export default function Agenda() {
           <button type="button" className={mode === 'month' ? 'is-active' : ''} onClick={() => setMode('month')}>Mês</button>
         </div>
       </div>
+
+      {professionals.length > 1 && (
+        <div className="pro-filter" role="group" aria-label="Filtrar por profissional">
+          <button type="button" className={`chip chip-sm${proFilter === null ? ' is-selected' : ''}`} onClick={() => setProFilter(null)}>Todos</button>
+          {professionals.map((p) => (
+            <button key={p.id} type="button" className={`chip chip-sm${proFilter === p.id ? ' is-selected' : ''}`}
+              style={{ '--pro': p.color } as React.CSSProperties} onClick={() => setProFilter(proFilter === p.id ? null : p.id)}>
+              <i className="pro-dot" />{p.name.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === 'week'
         ? <DayStrip days={days} selected={date} today={today} appts={appts ?? []} hours={hours} exceptions={exceptions} onSelect={setDate} />

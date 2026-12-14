@@ -7,8 +7,11 @@ const b64ToBytes = (b64: string) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
+/** Mostruário: notificações só simuladas na tela (não pede permissão ao navegador). */
+let modeloPushOn = false;
+
 export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
-  if (!('serviceWorker' in navigator)) return null;
+  if (__MODELO__ || !('serviceWorker' in navigator)) return null;
   try {
     return await navigator.serviceWorker.register('/sw.js', { scope: '/admin' });
   } catch {
@@ -17,6 +20,7 @@ export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
 }
 
 export async function pushState(): Promise<PushState> {
+  if (__MODELO__) return modeloPushOn ? 'on' : 'off';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   const reg = await navigator.serviceWorker.getRegistration('/admin');
@@ -26,6 +30,7 @@ export async function pushState(): Promise<PushState> {
 
 /** Pede permissão, inscreve o aparelho e salva no servidor. */
 export async function enablePush(): Promise<PushState> {
+  if (__MODELO__) { modeloPushOn = true; return 'on'; }
   if (!('PushManager' in window)) return 'unsupported';
   const { key } = await api<{ key: string | null }>('/api/admin/settings/push/key');
   if (!key) return 'no-key';

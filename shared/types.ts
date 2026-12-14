@@ -69,6 +69,21 @@ export interface Appointment {
   /** Valor original quando o cobrado (price_cents) foi ajustado ao concluir; null = sem ajuste. */
   list_price_cents: number | null;
   created_at: string;
+  /** Equipe (ainda só no mostruário): quem atende. Ausente quando há uma pessoa só. */
+  professional_id?: number | null;
+  professional_name?: string | null;
+  professional_color?: string | null;
+}
+
+/** Profissional da equipe (negócios com mais de uma pessoa atendendo; ainda só no mostruário). */
+export interface Professional {
+  id: number;
+  name: string;
+  role: string;
+  color: string;
+  photo_url: string | null;
+  /** Serviços que faz (ids); ausente = todos. */
+  services?: number[];
 }
 
 /** Foto da galeria "Trabalhos" da landing. */

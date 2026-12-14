@@ -122,7 +122,8 @@ export function CalendarIcon({ size = 20 }: { size?: number }) {
 export function WaveEdge({ fill }: { fill: string }) {
   return (
     <svg className="wave-edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 60 V34 C 160 6, 330 6, 520 26 S 880 56, 1050 30 S 1160 14, 1200 20 V60 Z" fill={fill} />
+      {/* style (e não o atributo fill) para aceitar as variáveis de cor do tema */}
+      <path d="M0 60 V34 C 160 6, 330 6, 520 26 S 880 56, 1050 30 S 1160 14, 1200 20 V60 Z" style={{ fill }} />
     </svg>
   );
 }

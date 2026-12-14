@@ -51,6 +51,11 @@ export default function ApptCard({ a, showDate = false, minHeight }: { a: Appoin
         {showDate && <span className="blk-date">{fmtDateShort(a.date)} · </span>}
         <span className="svc-dot" />{a.service_name} · <span className="num">{a.start_time}–{a.end_time}</span>
       </p>
+      {a.professional_name && (
+        <p className="blk-pro" style={{ '--pro': a.professional_color ?? undefined } as React.CSSProperties}>
+          <i className="pro-dot" />com {a.professional_name.split(' ')[0]}
+        </p>
+      )}
       {a.notes && <p className="blk-note">“{a.notes}”</p>}
       <div className="blk-foot">
         <Money cents={a.price_cents} />

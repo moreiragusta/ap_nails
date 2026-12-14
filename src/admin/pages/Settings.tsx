@@ -9,6 +9,7 @@ import { useAdmin, whatsappFor } from '../context';
 import { NewPasswordFields, passwordReady, RecoveryCodeReveal } from '../AuthScreens';
 import { bumpData, confirmDialog, Empty, Icon, PageHead, Sheet, toast } from '../ui';
 import { photoName } from '../../lib/image';
+import { photoSrc } from '../../lib/photo';
 import { content as siteContent } from '../../landing/content';
 import PhotoCropper from '../PhotoCropper';
 
@@ -80,7 +81,7 @@ function About({ settings, save, onSettings }: { settings: Settings; save: SaveF
   const [cropping, setCropping] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const photo = settings.about_photo_key ? `/photos/${settings.about_photo_key}` : siteContent.about.photo;
+  const photo = settings.about_photo_key ? photoSrc(settings.about_photo_key) : siteContent.about.photo;
   const isDefaultText = text.trim() === defaultAbout(settings.owner_name).trim();
 
   async function upload(blob: Blob) {

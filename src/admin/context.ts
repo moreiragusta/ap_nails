@@ -1,12 +1,14 @@
 import { createContext, useContext } from 'react';
 import { fmtDateBR, fmtDayMonth, fmtMoney, firstName, renderTemplate, weekdayName } from '../../shared/format';
 import { addDays } from '../../shared/time';
-import type { Appointment, Service, Settings } from '../../shared/types';
+import type { Appointment, Professional, Service, Settings } from '../../shared/types';
 import { waLink } from '../lib/phone';
 
 export interface AdminCtx {
   today: string;
   settings: Settings;
+  /** Equipe (só quando há mais de um profissional; ainda só no mostruário). */
+  professionals: Professional[];
   setSettings: (s: Settings) => void;
   services: Service[];
   reloadServices: () => Promise<void>;

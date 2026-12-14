@@ -27,6 +27,8 @@ interface Report {
   by_client: { id: number; name: string; count: number; total: number }[];
   by_method: { method: PaymentMethod | null; count: number; total: number }[];
   by_category: { category: string; total: number }[];
+  /** Equipe: faturamento de cada profissional (ex.: para calcular comissão). */
+  by_professional?: { id: number; name: string; color: string; count: number; total: number }[];
   history: Appointment[];
   expenses: Expense[];
 }
@@ -197,6 +199,28 @@ export default function Finance() {
             <>
               <SecHead title="Mais vendidos" action={data.by_service.length > 4 ? <button type="button" className="link" onClick={() => setSheet('services')}>Ver todos</button> : undefined} />
               {data.by_service.length === 0 ? <p className="hint">Nenhum atendimento concluído no período.</p> : <ServiceRows rows={data.by_service.slice(0, 4)} />}
+            </>
+          )}
+
+          {!future && data.by_professional && data.by_professional.length > 1 && (
+            <>
+              <SecHead title="Por profissional" />
+              <div className="rows">
+                {data.by_professional.map((p) => {
+                  const top = data.by_professional![0].total || 1;
+                  return (
+                    <div key={p.id} className="row-item pro-row" style={{ '--pro': p.color } as React.CSSProperties}>
+                      <span className="pro-badge">{p.name[0]}</span>
+                      <span className="grow">
+                        <span className="row-title name">{p.name}</span>
+                        <small>{p.count} {p.count === 1 ? 'atendimento' : 'atendimentos'}</small>
+                        <span className="pro-bar"><i style={{ width: `${Math.max(4, (p.total / top) * 100)}%` }} /></span>
+                      </span>
+                      <Money cents={p.total} />
+                    </div>
+                  );
+                })}
+              </div>
             </>
           )}
 

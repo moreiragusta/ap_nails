@@ -7,6 +7,12 @@ export class ApiError extends Error {
 type Body = Record<string, unknown> | unknown[] | FormData | undefined;
 
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: Body } = {}): Promise<T> {
+  // Mostruário: responde no próprio navegador, com dados fictícios (nada vai a um servidor).
+  // No site da cliente __MODELO__ é false e este trecho nem entra no build.
+  if (__MODELO__) {
+    const { mockApi } = await import('../modelo/mockApi');
+    return mockApi<T>(path, opts);
+  }
   const isForm = opts.body instanceof FormData;
   let res: Response;
   try {

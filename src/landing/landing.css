@@ -468,3 +468,40 @@
   .bk-sheet { border-radius: 24px; max-height: 88dvh; }
   .bk-handle { display: none; }
 }
+
+/* ------------------------------------------------ nome em letras (sem logo em imagem) */
+.landing .hero-wordmark {
+  position: relative; margin: 0 0 18px; max-width: 14ch; font-family: var(--font-title); font-weight: 500;
+  font-size: clamp(40px, 12vw, 76px); line-height: 1.02; letter-spacing: .04em; text-transform: uppercase;
+  background: var(--gold-gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .18));
+}
+
+/* ------------------------------------------------ equipe (mais de um profissional) */
+.team {
+  max-width: 980px; margin: 40px auto 0; display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.team-card { margin: 0; text-align: center; }
+.team-photo {
+  display: grid; place-items: center; width: 112px; height: 112px; margin: 0 auto 10px; border-radius: 50%; overflow: hidden;
+  background: var(--pro, var(--rose-600)); color: #fff; font: 600 40px var(--font-title);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 5px var(--pro, var(--gold-400)), var(--shadow-sm);
+}
+.team-photo img { width: 100%; height: 100%; object-fit: cover; }
+.team-card strong { display: block; font-family: var(--font-title); font-weight: 500; font-size: 17px; letter-spacing: .04em; color: var(--rose-900); }
+.team-card span:not(.team-photo) { display: block; margin-top: 2px; font-size: 15px; color: var(--rose-700); }
+
+/* "Com quem?" no agendamento */
+.pro-strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px 6px; scrollbar-width: none; }
+.pro-chip {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; padding: 10px 4px;
+  border: 1.5px solid var(--rose-200); border-radius: 16px; background: var(--white); font-size: 14px; color: var(--rose-900);
+}
+.pro-chip.is-selected { border-color: var(--pro, var(--rose-700)); box-shadow: 0 0 0 2px var(--pro, var(--rose-700)) inset; font-weight: 600; }
+.pro-avatar {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  background: var(--pro, var(--rose-600)); color: #fff; font-weight: 600;
+}
+.pro-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pro-avatar.any { background: var(--rose-100); color: var(--gold-600); }

@@ -78,6 +78,20 @@
         "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
       }
       // Segredos próprios (wrangler secret put NOME --env staging): VAPID_PRIVATE_KEY, TURNSTILE_SECRET_KEY
+    },
+
+    // MOSTRUÁRIO de vendas da NUKKI (https://modelo.nukkitech.com.br/barbearia, /unhas…).
+    // Só arquivos do site: sem banco, sem fotos, sem segredos e sem tarefas automáticas.
+    // Os dados são fictícios e ficam só no navegador de quem visita (src/modelo/).
+    // Publicar: npm run deploy:modelo
+    "modelo": {
+      "name": "nukki-modelo",
+      "main": "worker/modelo.ts",
+      "routes": [
+        { "pattern": "modelo.nukkitech.com.br", "custom_domain": true }
+      ],
+      "workers_dev": false,
+      "triggers": { "crons": [] }
     }
   }
 }

@@ -11,7 +11,8 @@ export const content = {
   ownerFullName: 'Amanda Penteado',
   headline: 'Unhas bem cuidadas também são autoestima',
   intro: 'Atendimento individual e com hora marcada. Escolha o serviço, veja os horários livres e agende em menos de um minuto.',
-  logo: '/brand/logo.webp',
+  /** Logo em imagem; null = o site mostra o nome do negócio em letras. */
+  logo: '/brand/logo.webp' as string | null,
   /** Frase do rodapé, abaixo do nome do estúdio. */
   footerTagline: 'Nail design com hora marcada',
 
