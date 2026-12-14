@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 const ROOT = 'dist-modelo';
 // "Penteado" sozinho é serviço de salão/maquiagem; o que não pode é o nome completo.
-const FORBIDDEN = [/amanda/i, /amanda\s+penteado/i, /ap nails/i, /apnails/i, /5518988095805/, /98809-5805/];
+// Isabel(l)a/Bella: nome vetado pelo Gustavo para o mostruário (14/12/2026).
+const FORBIDDEN = [/amanda/i, /amanda\s+penteado/i, /isabell?a/i, /\bbella\b/i, /ap nails/i, /apnails/i, /5518988095805/, /98809-5805/];
 const FORBIDDEN_FILES = [/[\\/]brand[\\/]/, /trabalho-\d\.webp$/, /manifest\.webmanifest$/, /[\\/]sw\.js$/];
 
 const files = [];

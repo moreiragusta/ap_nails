@@ -3,7 +3,7 @@ import type { Profile, Slug } from './types';
 
 const FEM = [
   'Ana Souza', 'Beatriz Lima', 'Camila Ferreira', 'Daniela Costa', 'Eduarda Alves', 'Fernanda Ribeiro', 'Gabriela Martins',
-  'Helena Carvalho', 'Isabela Gomes', 'Júlia Pereira', 'Larissa Rocha', 'Letícia Araújo', 'Mariana Dias', 'Natália Barbosa',
+  'Helena Carvalho', 'Ingrid Gomes', 'Júlia Pereira', 'Larissa Rocha', 'Letícia Araújo', 'Mariana Dias', 'Natália Barbosa',
   'Paula Teixeira', 'Rafaela Moreira', 'Sabrina Cardoso', 'Tatiane Nunes', 'Vanessa Mendes', 'Yasmin Castro', 'Aline Freitas',
   'Bruna Correia', 'Carolina Pinto', 'Débora Vieira', 'Giovana Ramos', 'Jéssica Monteiro', 'Lívia Santana', 'Michele Duarte',
   'Priscila Lopes', 'Renata Farias', 'Simone Batista', 'Thaís Moura',
@@ -270,7 +270,7 @@ const MAQUIAGEM: Profile = {
   slug: 'maquiagem',
   ramo: 'Maquiagem',
   masculine: false,
-  business: { name: 'Bella Make Studio', owner: 'Isabela Martins', instagram: 'bellamake.studio', address: 'Batel, Curitiba - PR' },
+  business: { name: 'Nanda Make Studio', owner: 'Fernanda Lacerda', instagram: 'nandamake.studio', address: 'Batel, Curitiba - PR' },
   theme: {
     site: {
       '--rose-950': '#3a1d25', '--rose-900': '#522834', '--rose-800': '#6d3545', '--rose-700': '#874357', '--rose-600': '#a1546b',
@@ -292,7 +292,7 @@ const MAQUIAGEM: Profile = {
     footerTagline: 'Maquiagem e penteado com hora marcada',
     aboutTitle: 'Sobre nós',
     about: [
-      'O Bella Make nasceu da vontade de fazer cada mulher se sentir ela mesma, só que na sua melhor versão, no dia que mais importa.',
+      'O Nanda Make nasceu da vontade de fazer cada mulher se sentir ela mesma, só que na sua melhor versão, no dia que mais importa.',
       'Trabalhamos com produtos de longa duração e à prova d\'água, pensados para fotos e para durar a festa inteira. Atendemos no estúdio e, sob consulta, no local do evento.',
     ],
     faq: [
@@ -305,7 +305,7 @@ const MAQUIAGEM: Profile = {
     gallery: ['Make de noiva natural', 'Make para festa', 'Penteado preso', 'Make de formatura', 'Olho esfumado', 'Preparação da noiva'],
   },
   pros: [
-    { name: 'Isabela Martins', role: 'Maquiadora e proprietária', color: '#a1546b' },
+    { name: 'Fernanda Lacerda', role: 'Maquiadora e proprietária', color: '#a1546b' },
     { name: 'Júlia Campos', role: 'Penteados e maquiagem', color: '#cc9d4e', does: ['Penteado', 'Maquiagem social', 'Maquiagem para madrinhas', 'Make e penteado'] },
   ],
   services: [
@@ -323,7 +323,7 @@ const MAQUIAGEM: Profile = {
   expenses: [['Aluguel do estúdio', 'Aluguel e contas', 1800, 5], ['Maquiagens e pincéis', 'Materiais', 700, 10], ['Energia e internet', 'Aluguel e contas', 230, 15], ['Ensaio de fotos', 'Marketing', 350, 20]],
   expenseCategories: ['Materiais', 'Aluguel e contas', 'Cursos', 'Marketing', 'Deslocamento', 'Outros'],
   windowDays: 180,
-  templates: tpl('Olá, {nome}! Aqui é do Bella Make Studio', '💄', 'Podemos confirmar sua reserva? Responda *SIM* para confirmar. 😊', 'Venha com a pele limpa e hidratada. Qualquer imprevisto, avise por aqui!'),
+  templates: tpl('Olá, {nome}! Aqui é do Nanda Make Studio', '💄', 'Podemos confirmar sua reserva? Responda *SIM* para confirmar. 😊', 'Venha com a pele limpa e hidratada. Qualquer imprevisto, avise por aqui!'),
 };
 
 export const PROFILES: Record<Slug, Profile> = { unhas: UNHAS, barbearia: BARBEARIA, cilios: CILIOS, salao: SALAO, maquiagem: MAQUIAGEM };
